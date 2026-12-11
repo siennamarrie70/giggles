@@ -149,7 +149,7 @@ def health(authorization: str | None = Header(default=None)):
     return {
         "config": bool(load_config().get("series")),
         "fonts": all((ASSETS_DIR / "fonts" / f).exists() for f in ("Oswald[wght].ttf", "Rubik[wght].ttf")),
-        "look": (ROOT / "prompts" / "look_silhouette.txt.enc").exists(),
+        "look": (ROOT / "prompts" / "look_onehabit.txt.enc").exists(),
         "music_tracks": len(media.music_tracks()),
         "ffmpeg": found,
         "keys": {k: bool(env(k)) for k in ("GEMINI_API_KEY", "PROMPTS_KEY", "YOUTUBE_REFRESH_TOKEN", "DATABASE_URL",

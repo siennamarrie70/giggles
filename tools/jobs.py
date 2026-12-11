@@ -41,7 +41,7 @@ the next one on its way, so one that gets stuck has a spare day); without it, fr
 started only when YouTube has room for its two uploads and, while it still asks Gemini, in the hours stories are made in
 (quota_short; story_window, your choice of 2026-11-20: from Gemini's free allowance renewing, 13:30 in India, until
 midnight, so its stronger models have the day's requests and write it; a slot that would go empty by waiting doesn't
-wait). The films are silent since 2026-11-19, so the narrator's free readings no longer count. When what it waits for
+wait), and the narrator's free readings for all of it (back since 2026-12-09: readings_needed). When what it waits for
 is there while the run still has time for the story (quota_ready_at, STORY_TIME), the run waits for it; otherwise it
 ends and a later check starts it. The hourly check starts a run up to DUE_EARLY before then (GitHub starts its checks
 about an hour late). Gemini's text quota can't be counted ahead: if it's out, the run stops and waits.
@@ -129,6 +129,9 @@ AHEAD_LOOK = timedelta(days=9)          # how far ahead the slots are looked at 
 PAUSE_CHECK = timedelta(minutes=10)    # while a run waits, the dashboard's pause switch (in the database) is read this
                                        # often: every read wakes the database
 REELS_FINISH = timedelta(minutes=10)   # ...and how long it waits, at its end, for a Reel being posted
+NEW_STORY_PARTS = {"short": 2, "long": 6}   # the narrator's readings of a story not written yet (2026-12-09: a Short's
+                                            # ~110 words, a long story's ~500, in parts of narrator.PART_WORDS)
+READINGS_SPARE = 2                          # readings a story must leave spare beyond its own (a part read again)
 QUOTA_WAIT = "it waits for the free quotas"  # (a run stopped for them: not a failure, a later check starts it)
 GEMINI_DOWN = {"quota": "Gemini's free requests ran out (a later check tries again, the story's brief kept)",
                "busy": "Gemini is overloaded (Google's servers; a later check tries again, the story's brief kept)"}
@@ -142,7 +145,7 @@ LIVE_JOBS = ("morning",)               # jobs whose steps are kept in the databa
 LIVE_NOTE = "run:live"                 # ...in this note (the dashboards' progress bar for a run in the cloud)
 LIVE_EVERY = 10                        # seconds: at most this often (the newest steps always reach it)
 LIVE_KEEP = 60                         # steps kept in it
-DRAFT_KEYS = ("title", "theme", "core_message", "script", "closing_line", "words", "estimate")  # a script's draft
+DRAFT_KEYS = ("title", "theme", "logline", "core_message", "script_text", "final_image", "words", "estimate")  # a script's draft
 clock = slots.clock
 
 
@@ -456,14 +459,45 @@ def cant_wait(opens: datetime, slot: datetime | None) -> bool:
     return slot is not None and opens + STORY_TIME > slot
 
 
+def readings_needed(row: dict | None, form: str = "long") -> int:
+    """The narrator's free readings making a story would take: one for each part of his lines (narrator.parts) unless its
+    film is made (here, or kept by a cloud run for it), and READINGS_SPARE beside them; a story not written yet (row None,
+    or no storyboard yet) NEW_STORY_PARTS of its form; none for a story told in bubbles alone."""
+    import narrator
+    import story_film
+
+    if row is None:
+        return NEW_STORY_PARTS.get(form, NEW_STORY_PARTS["long"]) + READINGS_SPARE
+    plan = row["plan"]
+    kept_by = plan.get("kept_video") or {}
+    if (kept_by.get("run") and kept_by.get("render") == (plan.get("render") or {}).get("id")) or \
+            animator.preview_path(row["id"]).exists():
+        return 0
+    story_ = plan.get("story") or {}
+    if not story_.get("shots"):
+        return NEW_STORY_PARTS.get(series.form_of(row), NEW_STORY_PARTS["long"]) + READINGS_SPARE
+    lines = story_film.narration_lines(story_)
+    return len(narrator.parts(lines)) + READINGS_SPARE if lines else 0
+
+
 def quota_short(row: dict | None = None, now: datetime | None = None, slot: datetime | None = None) -> str | None:
-    """What a story needs that isn't there now, in plain words, or None when it's all there: YouTube's room for its
-    upload (its daily upload limit) and, for one that still asks Gemini (needs_gemini), the hours stories are made in
-    (story_window), unless waiting for them would leave its `slot` empty (cant_wait). A story is started only when this
-    is None, so nothing is spent on one that would have to stop half-way. (The films are silent since 2026-11-19: the
-    narrator's free readings no longer count.)"""
+    """What a story needs that isn't there now, in plain words, or None when it's all there: the narrator's voice not
+    resting after failures and his free readings for all of it (readings_needed of those left today: they renew at 13:30
+    in India; back since 2026-12-09), YouTube's room for its upload (its daily upload limit) and, for one that still asks
+    Gemini (needs_gemini), the hours stories are made in (story_window), unless waiting for them would leave its `slot`
+    empty (cant_wait). A story is started only when this is None, so nothing is spent on one that would have to stop
+    half-way."""
+    import narration
+
     now = now or _now()
     sched = slots.plan()
+    need = readings_needed(row, slots.form(slot, sched) if slot else "long")
+    if need and animator.voice_resting():
+        return f"Gemini's voice, resting after failures until about {animator.rest_until()}"
+    left = sum(narration.left_today().values()) if need else 0
+    if need and left < need:
+        return (f"the narrator's free readings: {left} left today, {need} needed (they renew at "
+                f"{clock(slots.parse(narration.renews_at()), sched)})")
     room = upload_room_at(now)
     if room and room > now:
         return f"YouTube's daily upload limit (it should take uploads again at about {clock(room, sched)})"
@@ -606,21 +640,22 @@ def kept_brief(form: str) -> dict | None:
 
 
 def make_story(progress=_log, on_script=None, form: str = "long") -> dict:
-    """The next story of `form` ("short": a Short of 2-3 minutes, upright; "long": a long story of 3-4 minutes): Agent 1
-    writes the brief, Agent 2 (your script writer) the script at the form's length, Agent 3 (Visuals, agents/visuals.py)
-    its pictures: the storyboard from the library (its places, its people, a shot for every line), and any thing or
-    bubble picture the library lacks made new as a silhouette. A brief the story can't be made for (it keeps
+    """The next story of `form` ("short": a Short of 45-90 seconds, upright; "long": a long story of 3-5 minutes): Agent 1
+    writes the concept, Agent 2 (your script writer) the script at the form's length, Agent 3 (Visuals, agents/visuals.py)
+    its pictures: the storyboard, a picture for every shot of the script. A brief the story can't be made for (it keeps
     breaking the rules) is swapped for another. `on_script(brief, story)`: told each script as soon as it's written,
     before Agent 3's storyboard (the Studio shows it meanwhile). A brief kept from a try Gemini couldn't answer
     (keep_brief) is written first: no new brief is asked of Gemini while it's down."""
     avoid, why = [], []
     kept = kept_brief(form)
+    if kept and not kept.get("concept") and kept.get("mode") != "request":
+        kept = None   # (a brief from before Agent 1 wrote concepts, 2026-12-01: a new concept instead)
     for attempt in range(THEME_TRIES):
         if attempt == 0 and kept:
             brief = kept
-            progress(f"Writing the brief kept from when Gemini couldn't answer (“{brief.get('theme')}”)")
+            progress(f"Writing the concept kept from when Gemini couldn't answer (“{brief.get('theme')}”)")
         else:
-            brief = theme.run(progress=progress, avoid=avoid)["brief"]
+            brief = theme.run(progress=progress, avoid=avoid, form=form)["brief"]
         try:
             written = story.run(brief, progress=progress, form=form)
             if on_script:
@@ -644,8 +679,8 @@ def make_story(progress=_log, on_script=None, form: str = "long") -> dict:
 
 
 def _draft_saved(video_id: int, brief: dict, written: dict, form: str = "long") -> None:
-    """A story being made, as soon as its script is written: its draft (plan {"draft"}: its title, theme, core message,
-    script and closing line, and the brief) for the Studio and the schedule while Agent 3 designs its pictures. The whole
+    """A story being made, as soon as its script is written: its draft (plan {"draft"}: its title, theme, logline, script
+    and final image, and the brief) for the Studio and the schedule while Agent 3 designs its pictures. The whole
     plan replaces it when the storyboard is done. Never stops the story: a draft that can't be saved isn't shown."""
     try:
         draft = {k: written.get(k) for k in DRAFT_KEYS} | {"brief": brief.get("instruction") or ""}

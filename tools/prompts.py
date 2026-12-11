@@ -1,8 +1,13 @@
 """
 Your own words, kept word for word, encrypted in prompts/*.enc because this repository is public (your choice,
-2026-11-03): the silhouette look's description (look_silhouette, 2026-11-15: tools/silhouette.py draws it; agents/story.py
-and the Reviewer are given it) and your script writer's prompt (script_writer, 2026-11-16: Agent 2 writes every script
-with it). The key is PROMPTS_KEY, in .env and GitHub's secrets. It's only ever read into memory,
+2026-11-03):
+  look_onehabit     your character's design and movement (One Habit Away, 2026-11-25; the films' look since 2026-12-01:
+                    tools/toon_rig.py draws him; the storyboard, Visuals and the Reviewer are given it);
+  script_writer     your script writer's prompt (2026-12-02: the Transformation Scriptwriter; Agent 2 writes every script
+                    with it, all of it, word for word; the first one, of 2026-11-16, is in git's history);
+  concept_example   your example of a story concept (2026-12-01: Agent 1 is shown its shape, never its content);
+  look_silhouette   the silhouette look's description (2026-11-15), until the silhouette drawing is gone.
+The key is PROMPTS_KEY, in .env and GitHub's secrets. It's only ever read into memory,
 never written out or logged by the running system. (Your Agent 3 and Agent 4 prompts for the case-study Shorts went with
 them on 2026-11-16; they're in git's history, tag v6-motivation-series.)
 
@@ -30,7 +35,7 @@ from common import ROOT, env
 from kept import CIPHER, MIN_KEY
 
 PROMPTS_DIR = ROOT / "prompts"
-NAMES = ("look_silhouette", "script_writer")
+NAMES = ("look_onehabit", "script_writer", "concept_example", "look_silhouette")
 GIT_OPENSSL = (r"C:\Program Files\Git\usr\bin\openssl.exe", r"C:\Program Files\Git\mingw64\bin\openssl.exe")  # (on Windows,
 # openssl comes with Git but often isn't on the PATH Python sees)
 

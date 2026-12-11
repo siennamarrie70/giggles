@@ -1,14 +1,13 @@
 """
-Agent 3, Animator: makes the day's film, its short version, its thumbnail and a still of every scene, in your silhouette
-look, drawn entirely in code (no AI pictures), told without a narrator (your choice, 2026-11-19).
+Agent 4, Animator: makes the day's film, its thumbnail and a still of every scene, in your One Habit Away look (your test
+clips' character and animation, since 2026-12-01), drawn entirely in code (no AI pictures), told without a narrator (your
+choice, 2026-11-19): its shots and lines are the script's own (agents/story.py, since 2026-12-02).
 
-  - A story written for the narrator (before 2026-11-19) first gets its moments and bubbles (agents/story.py
-    write_moments) and a new storyboard (agents/storyboard.py).
   - Every shot lasts its bubbles' reading time (tools/story_film.py timeline: each bubble held long enough for an
-    average person to read it, a reply after the bubble it answers), and the film is drawn in code at 1920x1080 with
-    the bubbles over the speakers' heads, a soft pop as each comes, and the music low from the first second, lifting at
-    his realization (tools/silhouette_render.py). The thumbnail is the chosen scene at its strongest moment with its
-    words big beside him, and a still of every scene is kept for the dashboard and the Reviewer.
+    average person to read it, a reply after the bubble it answers), and the film is drawn in code at 1920x1080 (a
+    Short at 1080x1920) with the bubbles by the speakers' heads and the sounds of what happens in it
+    (tools/onehabit_render.py). The thumbnail is the chosen scene at its strongest moment with its words big beside him,
+    and a still of every scene is kept for the dashboard and the Reviewer.
   - Then the short version (make_short; your choice, 2026-11-16: it replaced the teaser): the whole story in under a
     minute for YouTube Shorts and Instagram Reels. Agent 2 writes it the first time it's needed (agents/story.py
     write_short: some of the film's shots with shorter bubbles), and it's drawn upright (1080x1920) from the film's
@@ -276,9 +275,14 @@ def _story_times(plan: dict) -> list[dict]:
             for s in (plan.get("render") or {}).get("shots") or []]
 
 
-def _music_credit(track: str | None) -> list[str]:
-    credit = media.music_credit(track)
-    return [credit] if credit else []
+def _music_credit(track: str | list | None) -> list[str]:
+    """The credit lines of a film's music: one track, or the tracks of its parts (a script's story)."""
+    out = []
+    for name in track if isinstance(track, list) else [track]:
+        credit = media.music_credit(name)
+        if credit and credit not in out:
+            out.append(credit)
+    return out
 
 
 def _read(lines: list[dict], folder: Path, take: int, video_id: int, progress=log) -> dict:
@@ -322,18 +326,63 @@ def _beds(fixes: dict, short: bool = False) -> float:
 
 
 def silent(story: dict) -> bool:
-    """A story told in bubbles (its moments written: agents/story.write_moments), not one written for the narrator."""
+    """A story told in bubbles (its shots' lines: agents/story.moments_of), not one written for the narrator."""
     lines = story.get("lines") or []
     return bool(lines) and all("bubbles" in x for x in lines)
 
 
+def _animate_stick(row: dict, story: dict, form: str, out: Path, progress=log) -> dict:
+    """A stickman story's film (tools/stick_render.py): Agent 3's shots first if it has none (agents/stickboard.py),
+    then drawn, a still of every beat, a long film's thumbnail."""
+    import stick_render
+
+    plan = row["plan"]
+    started = time.monotonic()
+    if len(story.get("shots") or []) != len(story.get("beats") or []):
+        from agents import stickboard
+
+        story = {**stickboard.run(story, progress=progress), "form": form}
+        plan = {**plan, "story": story, "metadata": {**(plan.get("metadata") or {}), **story_agent.metadata(story)},
+                "script": {**(plan.get("script") or {}), "lines": story_agent.lines_of(story)}}
+        db.update_video(row["id"], plan=plan)
+    made = stick_render.make(story, out, progress, upright=form == "short")
+    times = made["times"]
+    story_film.cover(out, 2.6, cover_path(row["id"]))
+    progress("Drawing a still of every beat")
+    folder = scenes_dir(row["id"])
+    for old in folder.glob("scene_*.jpg"):
+        old.unlink(missing_ok=True)
+    scenes = stick_render.stills(story, times, folder)
+    seconds = round(time.monotonic() - started, 1)
+    plan = {**{k: v for k, v in plan.items() if k not in ("short_render", "teaser", "voice")},
+            "plates": {pid: Path(path).name for pid, path in scenes.items()},
+            "render": {"id": uuid.uuid4().hex[:10], "made_at": db.now_iso(), "look": series.LOOK, "seconds": made["seconds"],
+                       "render_seconds": seconds, "title_until": 0.01, "chapters": made["chapters"], "form": form,
+                       "music": made["music"], "silent": True, "narration": [],
+                       "shots": [{"start": t["start"], "end": round(t["start"] + t["seconds"], 3),
+                                  "name": f"plate:s{k + 1}", "act": shot.get("act") or "story",
+                                  "bubbles": len(t["lines"])} for k, (shot, t) in enumerate(zip(story["shots"], times))],
+                       "bubbles": made["lines"]},
+            "credits": _music_credit(made["music"])}
+    if form == "long":
+        try:
+            plan["thumbnail"] = make_thumbnail(row["id"], plan)
+        except Exception as e:  # a film without its thumbnail still goes out (YouTube picks a frame)
+            progress(f"Couldn't make the thumbnail ({type(e).__name__}: {str(e)[:120]})")
+    db.update_video(row["id"], plan=plan)
+    progress(f"{'Short' if form == 'short' else 'Film'} ready: {made['seconds']:.0f} s, {len(made['lines'])} lines, "
+             f"made in {seconds / 60:.0f} minutes")
+    return {"plan": plan, "video_id": row["id"], "length": made["seconds"], "render_seconds": seconds, "voice": None,
+            "readings": 0, "short": None}
+
+
 def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
-    """The story's film, drawn in code in the silhouette look, told without a narrator: its bubbles over the speakers'
-    heads, timed for reading (tools/story_film.py), the music low from the start and lifting at his realization, a still
-    of every scene; a long story's thumbnail. A Short (plan "form", your plan of 2026-11-23) is drawn upright at 2-3
-    minutes and has no thumbnail. No short version is made any more (a long story stands alone; a Short is its own
-    video). A story written for the narrator gets its moments first (Agent 2) and a new storyboard (Agent 3). (`now`:
-    kept for its callers.)"""
+    """The story's film, drawn in code in the One Habit Away look: its bubbles over the speakers' heads, timed for reading
+    (tools/story_film.py), and the narrator's lines (since 2026-12-09: read first, the film timed by his reading, his
+    captions; a story with none is told in bubbles alone), a still of every scene; a long story's thumbnail. A Short (plan "form",
+    your plan of 2026-11-23) is drawn upright and has no thumbnail. No short version is made any more (a long story stands
+    alone; a Short is its own video). A story written but not storyboarded yet gets its pictures first (Agent 3); one from
+    an earlier look, or written for the narrator, isn't made as a new film. (`now`: kept for its callers.)"""
     plan = row["plan"]
     story = plan.get("story")
     form = series.form_of(row)
@@ -341,14 +390,16 @@ def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
         story = {**story, "form": form}
     if not series.is_story(row) or not story:
         raise RuntimeError(f"#{row['id']} is from an earlier version of the channel: it has no story to animate")
+    if story.get("format") == "beats":   # (the stickman look, 2026-12-11)
+        return _animate_stick(row, story, form, out, progress)
+    if story.get("shots") and (story.get("look") or "silhouette") != series.LOOK:
+        raise RuntimeError(f"#{row['id']} was designed for the silhouette look of before 2026-12-01: it isn't made as a new "
+                           "film any more")
     started = time.monotonic()
-    if not silent(story):   # (written for the narrator: its moments and their bubbles first, then a storyboard of them)
-        progress("This story was written for the narrator: Agent 2 turns it into moments and bubbles first")
-        story = story_agent.write_moments({k: v for k, v in story.items() if k not in ("shots", "short", "plates")},
-                                          progress)
-        story["form"] = form
-        plan = {**plan, "story": story}
-        db.update_video(row["id"], plan=plan)
+    story["look"] = series.LOOK   # (what's written now is drawn in the look of now)
+    if not silent(story) or not (story.get("shots") or all("role" in x for x in story.get("lines") or [])):
+        raise RuntimeError(f"#{row['id']} was written before the films were told in bubbles with the Shadow: it isn't made "
+                           "as a new film any more")
     if not story.get("shots"):   # (written but not storyboarded yet: Agent 3 designs its pictures first)
         from agents import storyboard
 
@@ -357,7 +408,15 @@ def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
                 "script": {**(plan.get("script") or {}), "lines": story_agent.lines_of(story)}}
         db.update_video(row["id"], plan=plan)
     fixes = plan.get("fixes") or {}
-    made = story_film.make(story, out, progress, beds=_beds(fixes))
+    spoken = lines = None
+    if story_film.narrated(story):   # (the narrator, your choice of 2026-12-09: his reading first, the film timed by it)
+        if not now and (rest := voice_resting()):
+            raise VoiceResting(f"Gemini's voice is resting until about {_after(rest)}; story #{row['id']} is made then")
+        lines = story_film.narration_lines(story)
+        _fetch_voice(row, progress)
+        progress(f"The narrator is reading his {len(lines)} lines")
+        spoken = _read(lines, voice_dir(row["id"]), int(fixes.get("take") or 0), row["id"], progress)
+    made = story_film.make(story_film.voiced(story, spoken) if spoken else story, out, progress, beds=_beds(fixes))
     times = made["times"]
     story_film.cover(out, 2.6, cover_path(row["id"]))
     progress("Drawing a still of every scene")
@@ -370,7 +429,10 @@ def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
             "plates": {pid: Path(path).name for pid, path in scenes.items()},
             "render": {"id": uuid.uuid4().hex[:10], "made_at": db.now_iso(), "look": series.LOOK, "seconds": made["seconds"],
                        "render_seconds": seconds, "title_until": 0.01, "chapters": made["chapters"], "form": form,
-                       "music": made.get("music"), "silent": True,
+                       "music": made.get("music"), "silent": not spoken,
+                       "narration": [{"shot": k + 1, "start": t["voice_at"],
+                                      "end": round(t["start"] + t["voice"]["at"] + t["voice"]["end"], 3),
+                                      "text": t["voice"]["text"]} for k, t in enumerate(times) if t.get("voice")],
                        "shots": [{"start": t["start"], "end": round(t["start"] + t["seconds"], 3),
                                   "name": f"plate:{shot['plate']}", "act": shot["act"],
                                   "bubbles": len(t.get("bubbles") or [])}
@@ -380,6 +442,8 @@ def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
                                     "end": round(t["start"] + b["end"], 3)}
                                    for k, t in enumerate(times) for b in t.get("bubbles") or []]},
             "credits": _music_credit(made.get("music"))}
+    if spoken:
+        plan["voice"] = _voice_record(spoken, lines)
     if form == "long":  # (a Short has none: YouTube shows a frame of it, Instagram its cover)
         try:
             plan["thumbnail"] = make_thumbnail(row["id"], plan)
@@ -389,7 +453,8 @@ def animate(row: dict, out: Path, progress=log, now: bool = False) -> dict:
     progress(f"{'Short' if form == 'short' else 'Film'} ready: {made['seconds'] / 60:.1f} minutes, "
              f"{len(plan['render']['bubbles'])} bubbles, made in {seconds / 60:.0f} minutes")
     return {"plan": plan, "video_id": row["id"], "length": made["seconds"],
-            "render_seconds": round(time.monotonic() - started, 1), "voice": None, "readings": 0, "short": None}
+            "render_seconds": round(time.monotonic() - started, 1), "voice": spoken["voice"] if spoken else None,
+            "readings": spoken["readings"] if spoken else 0, "short": None}
 
 
 def make_short(row: dict, progress=log, now: bool = False, again: bool = False) -> dict:
@@ -447,7 +512,9 @@ def stills(plan: dict) -> list[str]:
     """The scenes a thumbnail can be made from, in the order they appear ("plate:s1", ...)."""
     if not plan.get("story"):
         return []
-    return [f"plate:{p['id']}" for p in plan["story"]["plates"] if p["id"] in (plan.get("plates") or {})]
+    if plan["story"].get("format") == "beats":   # (the stickman look: a still of every beat, s1, s2, ...)
+        return [f"plate:{k}" for k in (plan.get("plates") or {})]
+    return [f"plate:{p['id']}" for p in plan["story"].get("plates") or [] if p["id"] in (plan.get("plates") or {})]
 
 
 def make_thumbnail(video_id: int, plan: dict, lead: str | None = None, punch: str | None = None,
@@ -476,7 +543,7 @@ def make_thumbnail(video_id: int, plan: dict, lead: str | None = None, punch: st
     k = int(background.partition(":")[2].lstrip("s") or 1)
     times = _story_times(plan)
     if len(times) != len(story["shots"]):
-        times = story_film.timeline(story)
+        times = story_film.film_times(story)
     _, wide = thumb_paths(video_id)
     story_film.thumbnail(story, times, k, lead, punch, wide)
     first = next((s for s in (plan.get("render") or {}).get("shots") or [] if s.get("name") == background), None)
@@ -488,6 +555,14 @@ def make_thumbnail(video_id: int, plan: dict, lead: str | None = None, punch: st
 
 def _redraw(shot: dict, kind: str) -> str:
     """A scene drawn again with the change its problem asks for; returns the change in words."""
+    if "move" in shot and "beat" in shot:   # (a stickman shot: framed again, calmer, fewer people)
+        shot["redraws"] = int(shot.get("redraws") or 0) + 1
+        shot["framing"] = "wide" if shot.get("framing") != "wide" else "medium"
+        if kind in ("crowded", "unsuitable", "mismatch", "broken_picture"):
+            shot["others"], shot["effects"] = shot.get("others", [])[:1], []
+        return f"framed {shot['framing']}"
+    if shot.get("role") is not None:   # (a One Habit Away shot)
+        return _redraw_onehabit(shot, kind)
     import silhouette_words
 
     if shot.get("place") and not shot.get("set"):   # (a shot of Agent 3's storyboard: changed in its own words)
@@ -515,6 +590,27 @@ def _redraw(shot: dict, kind: str) -> str:
     shot["camera"] = "hold"
     if kind in ("hard_to_read", "mismatch", "broken_picture"):
         shot["event"] = "none" if shot.get("event") not in ("head_turn", "clock_flip") else shot["event"]
+    shot["redraws"] = int(shot.get("redraws") or 0) + 1
+    return STORY_FIXES.get(kind, "drawn again")
+
+
+def _redraw_onehabit(shot: dict, kind: str) -> str:
+    """A One Habit Away shot drawn again with the change its problem asks for: a lighter light of its place, a calmer and
+    wider frame, him (and whoever speaks) alone."""
+    import onehabit_words as OW
+
+    if kind == "too_dark" and shot.get("role") != "denied":
+        shot["light"] = "day" if shot.get("light") != "day" else "dawn"
+    elif kind in ("crowded", "unsuitable"):
+        speaking = {b["who"] for b in shot.get("bubbles") or []}
+        shot["others"] = [o for o in shot.get("others") or [] if o["who"] in speaking][:1]
+    elif kind in ("hard_to_read", "bubble_wrong"):
+        shot["framing"] = "wide" if shot.get("framing") != "wide" else "medium"
+    shot["move"] = "still"
+    if kind in ("mismatch", "broken_picture") and shot.get("framing") == "close":
+        shot["framing"] = "medium"
+    if shot.get("him") and shot["him"].get("action") not in OW.ACTIONS and shot.get("role") != "denied":
+        shot["him"]["action"] = "stand_idle"
     shot["redraws"] = int(shot.get("redraws") or 0) + 1
     return STORY_FIXES.get(kind, "drawn again")
 
@@ -585,7 +681,7 @@ def make_again(row: dict, progress=log) -> dict:
     remakes = int(plan.get("remakes") or 0) + 1
     if remakes >= REWRITE_FROM:
         progress(f"Story #{row['id']} was turned down again: Agent 2 writes it again, then the Animator makes it")
-        written = story_agent.write(plan["brief"], progress)
+        written = story_agent.write(plan["brief"], progress, form=series.form_of(row))
         plan = {**{k: v for k, v in plan.items()
                    if k not in ("fixes", "review", "plates", "teaser", "thumbnail", "short_render")},
                 "story": written["story"], "script": written["script"], "metadata": written["metadata"]}

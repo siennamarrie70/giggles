@@ -45,6 +45,7 @@ import film_sound
 import instagram
 import jobs
 import media
+import onehabit_words as OW
 import narration
 import narrator
 import notify
@@ -676,7 +677,7 @@ def _agents(planned: list[dict]) -> list[dict]:
     passed = [v for v in planned if reviewer.passed(v["plan"])]
     book = playbook()
     metric = {"theme": (len(stories), "themes chosen"), "story": (len(planned), "stories waiting"),
-              "visuals": (len(db.visuals()), "new silhouettes in the library"),
+              "visuals": (len(OW.ACTIONS), "actions from your test clips"),
               "animator": (len(films), "films made for the queue"),
               "reviewer": (len(passed), "films passed, ready to post"),
               "publisher": (len(scheduled), "films scheduled ahead"),
@@ -793,8 +794,8 @@ def _video_json(v: dict) -> dict:
 
 
 def _bubbles_of(shot: dict, when: list) -> list[dict]:
-    """A shot's bubbles as the Studio shows them: who, the kind (say, think, shout, picture), the words, the picture,
-    and the second each comes (`when`, once its film is made)."""
+    """A shot's bubbles as the Studio shows them: who, the kind (say, think, shout, the shadow's whisper; an older story's
+    picture), the words, the picture, and the second each comes (`when`, once its film is made)."""
     return [{"who": b.get("who") or "him", "kind": b.get("kind") or "say", "text": b.get("text") or "",
              "picture": b.get("picture") or "", "at": when[i] if i < len(when) else None}
             for i, b in enumerate(shot.get("bubbles") or [])]
@@ -834,6 +835,14 @@ def _story_json(v: dict) -> dict:
     Reviewer's verdict."""
     plan = v["plan"]
     story, brief, meta = plan["story"], plan.get("brief") or {}, plan.get("metadata") or {}
+    if story.get("format") == "beats":   # (the stickman look: each beat as a moment, its lines as its words)
+        shots = story.get("shots") or []
+        story = {**story, "plates": [], "chapters": {}, "shots": [
+            {"act": str(b.get("chapter") or "story"), "plate": f"s{k + 1}", "line_index": 0 if b.get("lines") else None,
+             "shows": " · ".join(x for x in (b.get("picture") or "", (f"{shots[k].get('place')} / {shots[k].get('move')}"
+                                                                      if k < len(shots) else "")) if x),
+             "bubbles": [{"who": x.get("voice") or "him", "kind": x.get("voice") or "him", "text": x.get("text") or ""}
+                         for x in b.get("lines") or []]} for k, b in enumerate(story.get("beats") or [])]}
     made = plan.get("render") or {}
     starts = [x.get("start") for x in made.get("shots") or []]
     came = {}
@@ -848,6 +857,8 @@ def _story_json(v: dict) -> dict:
             line_at = t["start"] if t else None
         moments.append({"shot": k + 1, "act": shot.get("act"), "plate": shot.get("plate"),
                         "shows": shot.get("shows") or "", "quiet": shot.get("line_index") is None,
+                        "shadow": shot.get("role") or "", "power": shot.get("power"), "stamp": shot.get("stamp") or "",
+                        "object": (shot.get("object") or {}).get("kind") or "",
                         "at": starts[k] if k < len(starts) else line_at, "line": shot.get("line") or "",
                         "bubbles": _bubbles_of(shot, came.get(k, []))})
     drawn = plan.get("plates") or {}
@@ -855,7 +866,8 @@ def _story_json(v: dict) -> dict:
                "redraws": int(pl.get("redraws") or 0),
                "thumb": f"/media/plate/{v['id']}/{pl['id']}.jpg" if pl["id"] in drawn else None}
               for pl in story["plates"]]
-    chapters = made.get("chapters") or [{"act": a, "name": n, "at": None} for a, n in (story.get("chapters") or {}).items()]
+    named = story.get("chapters") if isinstance(story.get("chapters"), dict) else {}
+    chapters = made.get("chapters") or [{"act": a, "name": n, "at": None} for a, n in named.items()]
     first_shot = {}
     for shot in story["shots"]:
         first_shot.setdefault(shot.get("place"), shot.get("plate"))
@@ -873,6 +885,10 @@ def _story_json(v: dict) -> dict:
         "realization": (story["realization"] + 1) if story.get("realization") is not None else None,
         "stage_names": story.get("chapters") if isinstance(story.get("chapters"), dict) else {},
         "logline": story.get("logline") or story.get("core_message"), "closing_line": story.get("closing_line"),
+        "script": story.get("format") == "script",   # (your script writer's of 2026-12-02: nine phases, a bible, no closing line)
+        "phases": story_agent.STAGE_NAMES if story.get("format") == "script" else {},
+        "bible": story.get("bible"), "script_text": story.get("script_text"), "final_image": story.get("final_image"),
+        "hero": story.get("hero"),
         "chapters": chapters,
         "moments": moments, "plates": plates, "shot_count": len(story["shots"]), "words": story.get("words"),
         "bubble_count": sum(len(m["bubbles"]) for m in moments), "silent": animator.silent(story),
@@ -891,6 +907,9 @@ def _place_words(place: dict) -> str:
     """A storyboard's place in a few words (the Studio): its kind and look, its things, its effects."""
     if place.get("set"):
         return f"the ready-made set “{place['set'].replace('_', ' ')}”"
+    if place.get("kind") and not place.get("spec"):   # (a One Habit Away place: the clips' own)
+        extras = [e for e in ("computer", "calendar") if place.get(e)]
+        return " · ".join([place["kind"].replace("_", " ")] + extras)
     s = place.get("spec") or {}
     kind = s.get("nature") if s.get("kind") == "nature" else s.get("kind")
     bits = [kind or "room"]
@@ -1307,7 +1326,7 @@ def review_page():
     return {"history": [{**h, "title": titles.get(h["video_id"])} for h in history], "held": held,
             "lessons": learned, "max_rounds": reviewer.MAX_ROUNDS,
             "checks": {"min_match": reviewer.MIN_MATCH, "his_pitch": voiceprint.PITCH, "loudness": film_sound.LUFS_TARGET,
-                       "bubbles_least": reviewer.BUBBLES_LEAST,
+                       "bubbles_least": reviewer.BUBBLES_LEAST["long"],
                        "minutes": [low, high], "short_seconds": list(story_film.SHORT_SECONDS),
                        "short_least": reviewer.SHORT_LEAST, "short_most": story_film.SHORT_MOST,
                        "frames": reviewer.MAX_STORY_FRAMES, "recurring": reviewer.RECURRING,
@@ -1507,6 +1526,18 @@ def missing():
     return {"pieces": sorted(pieces, key=lambda p: (-len(p["stories"]), p["what"]))}
 
 
+@router.get("/api/clips")
+def clips():
+    """What the films are drawn from (tools/onehabit_words.py): your test clips' places, what people do in them, their eyes
+    and marks, and the shadow's forms."""
+    return {"places": [{"kind": k, "what": p["what"], "lights": list(p["lights"]), "actions": OW.actions_at(k)}
+                       for k, p in OW.PLACES.items()],
+            "actions": [{"name": a, "what": what, "who": who, "places": [k for k in OW.PLACES if OW.spots_for(k, a)]}
+                        for a, (_kinds, what, who, _least) in OW.ACTIONS.items()],
+            "eyes": dict(OW.EYES), "marks": dict(OW.MARKS), "shadow": dict(OW.SHADOW_FORMS),
+            "roles": dict(OW.SHADOW_ROLES)}
+
+
 @router.get("/api/visuals")
 def made_visuals():
     """The silhouettes Agent 3 (Visuals) made for the library, newest first: each its words, kind, the story it was made
@@ -1630,13 +1661,13 @@ async def save_series(request: Request):
         cycle = {k: checked[k] for k in ("start", "short_days", "shorts_at", "long_at")}
         hours = _number(body.get("short_after_hours", body.get("teaser_after_hours", series.short_after_hours())),
                         "Short version after", 0, 12, whole=False)  # (stories made before the plan; teaser: until 11-16)
-        minutes = body.get("minutes") or [3, 4]
+        minutes = body.get("minutes") or [3, 5]
         if not isinstance(minutes, list) or len(minutes) != 2:
             raise ValueError("A long story's length: its shortest and its longest, in minutes.")
         low = _number(minutes[0], "A long story's shortest", 2, 8, whole=False)
         high = _number(minutes[1], "A long story's longest", low, 10, whole=False)
-        short_low = _number((body.get("short_minutes") or [2, 3])[0], "A Short's shortest", 1, 3, whole=False)
-        short_high = _number((body.get("short_minutes") or [2, 3])[1], "A Short's longest", short_low, 3, whole=False)
+        short_low = _number((body.get("short_minutes") or [0.75, 1.5])[0], "A Short's shortest", 0.5, 3, whole=False)
+        short_high = _number((body.get("short_minutes") or [0.75, 1.5])[1], "A Short's longest", short_low, 3, whole=False)
         themes = {}
         for kind in ("vices", "virtues"):
             found = []

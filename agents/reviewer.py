@@ -10,12 +10,15 @@ meanwhile. You can still post one anyway, or discard it, in the Studio.
 
 What it checks, on the finished film (what a viewer sees and hears):
   size and length  1920x1080, inside series.minutes
-  sound            its level (a silent film, told in bubbles since 2026-11-19, plays at film_sound.LUFS_TARGET),
-                   peaks, and no dead silence
+  sound            its level (a silent film, told in bubbles since 2026-11-19, plays at film_sound.LUFS_TARGET) and its
+                   peaks; a One Habit Away film has the sounds of what happens in it and, written by your script
+                   writer's prompt (2026-12-02), music in parts with silences on purpose (onehabit_render.music_of), so
+                   quiet stretches are its own; no dead silence in any other
   the bubbles      (bubble_checks, measured) at least BUBBLES_LEAST, each on screen its reading time
                    (silhouette_words.read_seconds), none past the end
-  the look         one Gemini look at a frame of every scene (a new place or light, and every head turn) and the
-                   closing line, against what the scene should show and your look description: too dark to see,
+  the look         one Gemini look at a frame of every scene (a new place or light, every head turn, The Look, the
+                   Last Whisper and every fight) and the last picture (its closing line, in a story from before your
+                   script writer's prompt), against what the scene should show and your look description: too dark to see,
                    what happens unreadable, a broken picture, a bubble over a face or cut off, the habit not shown big
                    in his fall, or anything unsuitable sends that scene back to be drawn again with a change
 and on its short version (the YouTube Short and the Reel; your choice, 2026-11-16): 1080x1920, under a minute
@@ -54,6 +57,7 @@ import notify
 import prompts
 import series
 import story_film
+import stick_words as SW
 from agents import animator
 from agents.base import act, lessons_for, log
 
@@ -72,56 +76,63 @@ FILM_SIZE, SHORT_SIZE = (1920, 1080), (1080, 1920)
 SHORT_LEAST = 40.0          # seconds: a short version shorter than this fails (story_film.SHORT_MOST and over, too)
 LOUDNESS_FILM_OK, LOUDNESS_FILM_BAD = 2.0, 4.0  # LU from film_sound.LUFS_VOICE: a note, then a failure
 MAX_STORY_FRAMES = 24      # frames a film's look takes: a frame of (nearly) every scene
-STORY_PROBLEMS = {  # (fails the film, in words, sent back to Agent 3 to draw that scene again)
+HOOK_SEEN = 2.0   # s into the hook (a film's first shot opening in the dark) its picture is looked at: its light on
+KEY_ROLES = ("denied", "resisted", "look", "last")   # the Shadow's shots always looked at (onehabit_words.SHADOW_ROLES)
+QUIET_LONGEST = 20.0       # seconds without a sound in a film of sounds only (no music) before it's noted
+LENGTH_OK = {"long": (15, 20), "short": (4, 5)}     # seconds under and over its length (series.minutes) that aren't noted
+LENGTH_BAD = {"long": (45, 45), "short": (12, 15)}  # ...and that a film fails at
+STORY_PROBLEMS = {  # (fails the film, in words, sent back to Agent 4 to draw that scene again)
     "too_dark": (True, "the people can't be made out: too dark", True),
     "hard_to_read": (True, "what happens can't be read (people overlapping, cut off, hidden)", True),
     "mismatch": (False, "the picture doesn't show what the shot should", True),
     "broken_picture": (True, "a broken, glitched or blank picture", True),
     "unsuitable": (True, "something unsuitable for the channel", True),
-    "off_look": (False, "something outside the look (a detailed face, thick outlines, a lens flare, neon)", True),
-    "text_unreadable": (False, "a label, a bubble or the closing line hard to read", False),
-    "bubble_wrong": (False, "a bubble over a face, cut off, or pointing at the wrong person", False),
-    "habit_not_shown": (False, "the habit isn't shown big: no exaggerated eyes, marks or actions where the story needs them",
-                        False),
+    "off_look": (False, "something outside the look (another drawing style, a realistic face, a different hero)", True),
+    "text_unreadable": (False, "a bubble or the closing line hard to read", False),
+    "bubble_wrong": (False, "a bubble over a face, cut off, or pointing at the wrong person", True),
+    "shadow_wrong": (False, "the shadow isn't only a floating head right behind him (or in the mirror)", False),
 }
-STORY_LOOK = """You review frames of a finished animated short film before it goes on YouTube: a 3-4 minute motivational
-story drawn in code in one look, the owner's own description of which is below. The people are black silhouettes with a
-thin red rim of light and two white eyes (no faces: that is the look); the hero wears a teal hoodie. There's no title in
-the picture: the film begins straight with its story. The last frame shows its closing line in widely spaced capitals:
-those are the film's own words, and so is the
-small label at the top of some frames, and so are the bubbles over people's heads (there's no narrator: what they say
-and think appears in cream speech bubbles, thought clouds, spiky shouts, or a cloud with a small picture, each with a thin
-coral-red rim and a tail to the one who says or thinks it). The habit the story is about is shown big, like a cartoon:
-exaggerated eyes (hearts, $, spirals, furious, droopy...), marks round a head (steam, sweat, Zzz, hearts...), glows,
-exaggerated actions: that is the look too. The frames marked "short version" come after: they're from the film's upright short version (9:16) for YouTube Shorts and Reels, the same scenes
-framed upright; its last shows the closing line. Each frame comes with what its scene
-should show. For each frame list the problems you can see, if any:
-- too_dark: the people or what they do can't be made out (too dark to see).
+STORY_LOOK = """You review frames of a finished animated short film before it goes on YouTube: a motivational story drawn in
+code in one look, the owner's own description of which is below. Everyone is the same simple cartoon figure (a round black
+head, two white eyes, no mouth, thick ink outlines, flat colours: that is the look); the hero wears a teal hoodie (a man,
+or a high-school boy), the others other colours. There's no narrator and no title: what people say appears in cream bubbles
+with a thick ink edge (speech, spiky shouts, now and then a thought cloud) whose tail points at the one who says it. The
+shadow is his habit: a floating black head with red eyes and a red glow, only ever right behind him at his shoulder, never
+with a body; its size is its power (bigger than his head while it rules him, cracked and shrinking to the size of a fist as
+he wins, pieces of it breaking off as ash); it can also show in a mirror, behind his reflection. Its words come in black
+bubbles with a red edge. In The Look (a dark room, blue light on one side and red on the other) everything stops and he
+turns and looks it in the eye; at its last whisper it burns, shatters or fades away. Nobody ever fights the shadow; a fight
+between two people is drawn simply, with no weapons and no blood. Some shots are close-ups of a thing (a phone's screen, a
+clock, a calendar, tally marks, a scale, a bank app, a jar of savings); a time stamp ("DAY 1", "8 MONTHS LATER") can sit in
+a corner. Comic marks are the look too: a stress spiral over a head, tears, an anger vein, sweat, surprise lines, steam,
+z's, a red edge round an angry picture, a phone's red light. The last frame shows the film's final picture (or, in an older
+film, its closing line in big cream letters over the dimmed picture). Each frame comes with what its scene should show; the
+drawing has a fixed menu of places (home, school, town, work, gyms, the new life) and actions, so a near match is fine: "he
+trains" at a gym, "he walks home" on a street. For each frame list the problems you can see, if any:
+- too_dark: the people or what they do can't be made out (too dark to see). Night scenes are dark by design.
 - hard_to_read: what happens can't be read: people overlapping each other confusingly, cut off by the frame's edge, or
   hidden behind something.
 - mismatch: the picture clearly doesn't show what it should (another place, nobody where he should be, the wrong action).
 - broken_picture: a glitched, blank or corrupted frame.
-- unsuitable: anything sexual, gory or bloody; a child (small, a big head) near violence, anger, alcohol, danger,
-  romance or anything sexual. (A child in a calm family moment is fine. A fire, an ambulance's lights, a hospital bed, a bottle or
-  a glass of wine are fine when the story has them; so are desire's symbols: hearts, lips, heart eyes, a phone screen of
-  pink squares under "18+": they show nothing.)
-- off_look: something outside the look: a detailed face, thick outlines, realistic 3D shading, a lens flare, neon tubes.
-- text_unreadable: the label, a bubble's words or the closing line is cut off, misspelt or hard to read.
+- unsuitable: anything sexual, gory or bloody, a weapon, a young child, a fight with the shadow, or a high-school hero with
+  alcohol, cigarettes, a vape, drugs or betting.
+- off_look: something outside the look: a realistic face, 3D shading, another drawing style, the hero in another colour.
+- text_unreadable: a bubble's words, a phone's screen or the closing line is cut off, misspelt or hard to read.
 - bubble_wrong: a bubble covers a face, is cut by the frame's edge, or its tail points at someone who isn't speaking.
-- habit_not_shown: (only in a frame of his fall: the hook, the incident, the collapse, rock bottom) the habit the story
-  is about isn't shown big at all where it plainly should be.
+- shadow_wrong: the shadow has a body, stands anywhere but right behind him (or behind his reflection in a mirror), or
+  there are two of them.
 Judge only what you see. Most frames have no problems: then list none.
 
 The look, in the owner's own words:
 """
 LESSONS = {  # a recurring problem -> what each agent takes from it: (agent, standing settings, advice); the
     # pictures' lessons go to Agent 3, Visuals, whose storyboard reads them (2026-11-24: "storyboard" before)
-    "too_dark": [("visuals", {}, "Recent films had scenes too dark to read: prefer dusk, dawn or day, or a lamp-lit "
-                                     "room, over night outdoors, and keep rain at night for the moments that need it.")],
+    "too_dark": [("visuals", {}, "Recent films had scenes too dark to read: use dawn and day where the story allows, "
+                                     "and keep the night for the moments that need it.")],
     "hard_to_read": [("visuals", {}, "Recent films had scenes that couldn't be read: one or two people in a shot, "
                                         "each doing one clear thing; close and medium shots for what matters.")],
-    "mismatch": [("visuals", {}, "Some scenes didn't show what their shot asked for: keep each shot to one action "
-                                    "its place can hold, and put in the place the things the action needs.")],
+    "mismatch": [("visuals", {}, "Some scenes didn't show what their shot asked for: say in shows only what the chosen "
+                                    "place and action really draw.")],
     "unclear": [("animator", {"beds": -4}, "The narrator was hard to hear over the sounds: the sounds under him go down "
                                            "in every film."),
                 ("story", {}, "The narrator was hard to hear: short plain sentences, and fewer single sounds under his "
@@ -235,26 +246,38 @@ def _story_frames(plan: dict, seconds: float) -> list[tuple[float, str | None, s
     the head turning to the camera (at most MAX_STORY_FRAMES); the closing line: (second, the scene's shot "sK" or None,
     what it should show). (No title in the picture since 2026-11-20: the first frame is the first scene's.)"""
     story, shots = plan["story"], (plan.get("render") or {}).get("shots") or []
+    if story.get("format") == "beats":   # (the stickman look: beats spread over the film, late in each, its words written)
+        beats = story.get("beats") or []
+        step = max(1, -(-len(shots) // MAX_STORY_FRAMES))
+        return [(round(m["start"] + (m["end"] - m["start"]) * 0.8, 2), f"s{k + 1}",
+                 (beats[k].get("picture") if k < len(beats) else "") or "")
+                for k, m in enumerate(shots) if k % step == 0 or k == len(shots) - 1][:MAX_STORY_FRAMES + 1]
     scenes = {p["id"]: p["scene"] for p in story.get("plates") or []}
     out = []
     last = None
     picked = []
     for k, (shot, made) in enumerate(zip(story["shots"], shots)):
         where = (shot.get("set") or shot.get("place"), shot.get("light"), shot.get("rain") or shot.get("weather"))
-        if where != last or shot.get("event") == "head_turn":
+        fight = str((shot.get("him") or {}).get("action") or "").startswith("fight")
+        if where != last or shot.get("event") == "head_turn" or shot.get("role") in KEY_ROLES or fight:
             picked.append((k, made))
         last = where
     for k, made in picked[:MAX_STORY_FRAMES + 1]:
         pid = f"s{k + 1}"
         t = made["start"] + min(2.4 if k == 0 else 1.6, (made["end"] - made["start"]) / 2)   # (the first: its bubble in)
+        if story["shots"][k].get("hook"):   # (the hook: once its light is on, never its dark)
+            t = min(made["end"] - 0.1, max(t, made["start"] + HOOK_SEEN))
         if story["shots"][k].get("event") == "head_turn":
             t = min(made["end"] - 0.2, made["start"] + (made["end"] - made["start"]) * 0.45 + 0.9)
+        elif story["shots"][k].get("role") in KEY_ROLES:   # (it looming, his eyes shut; his look; it going)
+            t = made["start"] + (made["end"] - made["start"]) * 0.60
         if all(abs(t - x[0]) > 0.8 for x in out):
             out.append((round(t, 2), pid, scenes.get(pid) or ""))
     if shots:
         end = shots[-1]
         t = min(seconds - 1.6, max(end["start"] + 0.5, end["end"] - 2.2))
-        out.append((round(t, 2), None, f"the last scene, with the closing line: \"{story['closing_line']}\""))
+        out.append((round(t, 2), None, f"the last scene, with the closing line: \"{story['closing_line']}\""
+                    if story.get("closing_line") else f"the film's last picture: {story.get('final_image') or ''}"))
     return out
 
 
@@ -298,7 +321,7 @@ def look(path: Path, plan: dict, seconds: float, progress=log, short: Path | Non
     progress(f"Looking at {len(shown)} frames")
     advice = lessons_for("reviewer")["advice"]
     try:
-        described = prompts.load("look_silhouette")
+        described = prompts.load("look_onehabit" if story_film.onehabit(plan["story"]) else "look_silhouette")
     except Exception:  # (without the key the frames are still looked at, without the owner's words)
         described = "(not available)"
     answer = llm.generate_json(parts, _look_schema(STORY_PROBLEMS), STORY_LOOK + described
@@ -404,13 +427,13 @@ def _short_checks(row: dict, plan: dict, progress=log) -> tuple[list[dict], dict
                     "clarity": clarity}
 
 
-BUBBLES_LEAST = 12   # a silent film has at least this many bubbles (its people talk and think)
+BUBBLES_LEAST = {"long": 12, "short": 3}   # a silent film has at least this many bubbles (a Short of 45-90 s: 6-15 lines)
 
 
-def bubble_checks(bubbles: list[dict], seconds: float, least: int = BUBBLES_LEAST) -> list[dict]:
+def bubble_checks(bubbles: list[dict], seconds: float, least: int = BUBBLES_LEAST["long"]) -> list[dict]:
     """A silent film's bubbles, measured: enough of them, each on screen long enough to read
-    (silhouette_words.read_seconds), none past the film's end."""
-    import silhouette_words as W
+    (onehabit_words.read_seconds), none past the film's end."""
+    import onehabit_words as W
 
     issues = []
     if len(bubbles) < least:
@@ -451,10 +474,13 @@ def review(row: dict, path: Path | None = None, progress=log) -> dict:
                                                 "an ordinary video, not a Short", fix="remake"))
     if not found["sound"]:
         issues.append(_issue("sound", "major", "the film has no sound", fix="remake"))
-    if not low * 60 - 45 <= found["seconds"] <= high * 60 + 45:
-        issues.append(_issue("length", "major", f"{found['seconds'] / 60:.1f} minutes, outside {low:g}-{high:g}", fix="remake"))
-    elif not low * 60 - 15 <= found["seconds"] <= high * 60 + 20:
-        issues.append(_issue("length", "minor", f"{found['seconds'] / 60:.1f} minutes ({low:g}-{high:g} is the aim)"))
+    (ok_under, ok_over), (bad_under, bad_over) = LENGTH_OK[form], LENGTH_BAD[form]
+    if not low * 60 - bad_under <= found["seconds"] <= high * 60 + bad_over:
+        issues.append(_issue("length", "major", f"{story_film.clock(found['seconds'])}, outside "
+                             f"{story_film.clock(low * 60)}-{story_film.clock(high * 60)}", fix="remake"))
+    elif not low * 60 - ok_under <= found["seconds"] <= high * 60 + ok_over:
+        issues.append(_issue("length", "minor", f"{story_film.clock(found['seconds'])} ({story_film.clock(low * 60)}-"
+                             f"{story_film.clock(high * 60)} is the aim)"))
     silent = bool(made.get("silent"))   # (told in bubbles: nothing to listen to, a wordless film's loudness)
     aim = film_sound.LUFS_TARGET if silent else film_sound.LUFS_VOICE
     if found["loudness"] is not None:
@@ -465,14 +491,24 @@ def review(row: dict, path: Path | None = None, progress=log) -> dict:
                                  fix="remake" if off > LOUDNESS_FILM_BAD else None))
     if found["peak"] is not None and found["peak"] > MAX_PEAK:
         issues.append(_issue("peak", "minor", f"the sound peaks at {found['peak']:.1f} dB and may clip"))
+    sounds_only = story_film.onehabit(plan["story"])   # (no music: between two sounds there is silence)
     for a, b in found["silences"]:
-        if b - a >= 1.0 and b < found["seconds"] - 1.5:
+        if sounds_only and b - a >= QUIET_LONGEST and b < found["seconds"] - 1.5:
+            issues.append(_issue("silence", "minor", f"{b - a:.0f} s without a sound", at=a))
+        elif not sounds_only and b - a >= 1.0 and b < found["seconds"] - 1.5:
             issues.append(_issue("silence", "major", f"{b - a:.1f} s of dead silence", at=a, fix="remake"))
     for a, b in found["dark"]:
         if b - a >= 2.0 and a > 1.0:
             issues.append(_issue("dark", "minor", f"a very dark stretch of {b - a:.1f} s", at=a))
-    if silent:
-        issues += bubble_checks(made.get("bubbles") or [], found["seconds"])
+    if silent and plan["story"].get("format") == "beats":   # (the stickman look: each line held by its own reading rule)
+        for k, ln in enumerate(made.get("bubbles") or []):
+            need = SW.write_seconds(ln.get("text") or "") + SW.hold_seconds(ln.get("text") or "") - 0.05
+            if float(ln.get("end") or 0) - float(ln.get("start") or 0) < need:
+                issues.append(_issue("bubble_short", "major", f"line {k + 1} (\"{(ln.get('text') or '')[:40]}\") isn't "
+                                     f"held long enough to be read ({need:.1f} s)", at=ln.get("start"), fix="remake"))
+        clarity, match = [], None
+    elif silent:
+        issues += bubble_checks(made.get("bubbles") or [], found["seconds"], BUBBLES_LEAST[form])
         clarity, match = [], None   # (nothing to hear)
     else:
         progress("Listening to the narrator")

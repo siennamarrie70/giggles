@@ -170,10 +170,11 @@ def learn(progress=log) -> dict:
                "views": r["views"], "likes": r["likes"], "comments": r["comments"]} for r in table]
     system = f"""You analyse results for {name}, a YouTube channel of 3-4 minute motivational short films, one a day,
 each with a short version of under a minute (a YouTube Short and an Instagram Reel). Each film is an animated story
-drawn in one look (black silhouettes with a thin red rim of
-light and two white eyes, film light, letterbox bars) about an ordinary man whose habit ruins his life, until something
-wakes him, he works on himself, reaches the life he wanted and calmly turns down what once turned him down. Since
-2026-11-19 there's no narrator: the people talk and think in speech and thought bubbles (earlier films had a calm, warm
+drawn in one look (since 2026-12-01: cartoon figures with a round black head, two white eyes and thick ink outlines, the
+hero in a teal hoodie, his habit a floating shadow head with red eyes at his shoulder; before that, black silhouettes) about
+an ordinary man whose habit ruins his life, until something wakes him, he works on himself, denies his habit and becomes
+someone else. There's no music since 2026-12-01: the sound is what happens on screen. Since 2026-11-19 there's no
+narrator: the people talk and think in speech and thought bubbles (earlier films had a calm, warm
 narrator: their "voice" is his name; a silent film's is "none: told in bubbles"). Six agents make each film: Theme picks
 the day's vice or virtue and names it, Story writes the screenplay and its moments with their bubbles, an Animator draws
 the film, a Reviewer checks it, a Publisher posts it, and you read the results. Long films live by watch time, so lessons about holding viewers matter most.

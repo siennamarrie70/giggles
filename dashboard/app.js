@@ -606,9 +606,8 @@ function runSummary(job, ok, d = {}) {
   if (d.error) return geminiWords(d.error) || d.error;
   if (typeof d.skipped === "string") return `Skipped: ${d.skipped}`;
   if (job === "theme" && d.topic) return `${cap(d.topic)}${d.kind ? ` (${d.kind})` : ""}${d.title ? `: ${d.title}` : ""}`;
-  if (job === "visuals" && Array.isArray(d.made)) return d.made.length
-    ? `New silhouettes made: ${d.made.join(", ").replaceAll("_", " ")}`
-    : `Drawn from the library${d.missing?.length ? ` (${plural(d.missing.length, "piece")} still missing)` : ": nothing new needed"}`;
+  if (job === "visuals" && d.shots) return `${d.shots} shots from your test clips' places and actions`
+    + (d.missing?.length ? ` (${plural(d.missing.length, "piece")} they don't have)` : "");
   if (job === "story" && d.shots) return `${d.shots} shots, ${d.words || "?"} words, about ${mmss(d.estimate)}`;
   if (job === "animator" && d.length) return `Story #${d.video_id}: a ${mmss(d.length)} film, made in ${mmss(d.render_seconds)}`
     + (d.voice ? ` · ${String(d.voice).split(" (")[0]}` : "");
@@ -737,7 +736,7 @@ function overviewLede(a) {
         : `each story is made as soon as its slot is free (the one before it is public), between ${a.gemini?.opens || "13:30"} and `
           + `${a.gemini?.closes || "00:00"} (after Gemini's free allowance renews), when the free quotas allow: `)
       : `the morning run makes it from ${sch.make_at}: `)
-    + "the theme, the story told in bubbles, the film drawn in your look and its short version";
+    + "the concept, the story told in bubbles and the film drawn in your look";
   if (a.paused) return `The autopilot is paused, so the agents wait for you. Switch it on (top right) for ${rhythm}; ${made}.`;
   if (!a.services.youtube) return "The autopilot is on, but YouTube isn't connected yet, so nothing can be posted.";
   return `The autopilot is on: ${rhythm}; ${made}${a.autopilot.here ? "" : " (on GitHub)"}.`;
@@ -932,7 +931,7 @@ function minutesText(form) {
   const m = state.line?.minutes?.[form];
   return m ? `${m[0]}–${m[1]}` : form === "short" ? "2–3" : "3–4";
 }
-const roundNights = () => state.line?.round?.nights || Number(state.app.autopilot.schedule.short_days || 3) + 1;
+const roundNights = () => state.line?.round?.nights || Number(state.app.autopilot.schedule.short_days || 6) + 1;
 /** When a turn's story starts being made (schedule.ahead: when the video stories_ahead turns before it goes public). */
 function leadWords() {
   const sch = state.app.autopilot.schedule;
@@ -981,8 +980,9 @@ function renderStudio() {
       lede: `Every video is made for its turn: ${planWords(sch)}. A Short's turn gets a Short (its own story in `
         + `${minutesText("short")} minutes, drawn upright) and the long story's turn a long story (${minutesText("long")} `
         + `minutes, wide), never the other. Each turn's story starts being made ${leadWords()}: your script writer writes `
-        + "it, Agent 3 designs its pictures from the library (new silhouettes when it lacks one), Agent 4 draws it in code (no AI pictures, no narrator: what they say and think in "
-        + "bubbles), Agent 5 reviews it and Agent 6 posts it at its turn.",
+        + "it, Agent 3 chooses its pictures from the drawn world's places and actions, Agent 4 draws it in code (no AI pictures, "
+        + "no narrator: what they say in bubbles, the sounds of what happens, music in parts), Agent 5 reviews it and "
+        + "Agent 6 posts it at its turn.",
       actions: [makeButton()] }),
     kpis([
       { label: "Next to write", value: next ? (next.form === "short" ? "Short" : "Long story") : "All set",
@@ -1175,62 +1175,47 @@ function turnCard(t) {
 }
 
 /** The library's missing pieces across the recent stories (filled in when it arrives). */
-/** The Studio's Visuals: the silhouettes Agent 3 made for the library (newest first), then what scripts wanted that
- * it couldn't make (an action, or one that wasn't a good enough silhouette): the closest was drawn instead. */
+/** The Studio's Visuals: what every film is drawn from (your test clips' places and actions, the shadow's forms), then
+ * what scripts wanted that the clips don't have: the closest was drawn instead. */
 // ------------------------------------------------------------------ 03 · Visuals (Agent 3)
 
 async function loadVisuals() {
-  const [made, missing] = await Promise.all([api("/api/visuals"), api("/api/missing")]);
-  renderVisuals(made.visuals, missing.pieces);
+  const [clips, missing] = await Promise.all([api("/api/clips"), api("/api/missing")]);
+  renderVisuals(clips, missing.pieces);
 }
 
-function renderVisuals(made, pieces) {
-  const things = made.filter(v => v.kind !== "picture").length;
+function renderVisuals(clips, pieces) {
+  const words = w => String(w).replaceAll("_", " ");
   $("#view-visuals").replaceChildren(
     pageHead({ eyebrow: "03 · Agent 3 · Visuals", agent: "visuals", title: "Visuals",
-      lede: "Agent 3 turns each script into pictures before Agent 4 draws the film: every shot planned from the "
-        + "code-drawn library (the places, the people and what they do, the things, the bubble pictures), the habit "
-        + "shown big, and the thumbnail. What the library has is reused. A thing or a bubble picture it lacks is made "
-        + "new, always as a silhouette like the library's own, and kept for every later story." }),
+      lede: "Agent 3 turns each script into pictures before Agent 4 draws the film: a shot for every moment, chosen from "
+        + "your test clips' own places and actions, the shadow's form in each, the people round him, and the thumbnail. "
+        + "Nothing else is drawn, and nothing new is made." }),
     kpis([
-      { label: "Made new", value: made.length,
-        note: made.length ? `${plural(things, "thing")} · ${plural(made.length - things, "bubble picture")}`
-          : "every script so far fit the library" },
-      { label: "Still missing", value: pieces.length, note: "the closest was drawn instead" },
-      { label: "New in a story", value: 3, unit: "at most", note: "a story never waits for one" },
+      { label: "Places", value: clips.places.length, note: "from your test clips" },
+      { label: "Actions", value: clips.actions.length, note: `${clips.actions.filter(a => a.who === "any").length} of them anyone can do` },
+      { label: "Not in the clips", value: pieces.length, note: "what scripts asked for: the closest was drawn" },
     ]),
-    section({ num: "3.1", title: "Made for the library", text: "Newest first. Remove one you don't like: later stories "
-      + "won't use it (a story already made with it keeps its own).", body: visualGrid(made) }),
-    section({ num: "3.2", title: "Still missing", text: "What the scripts asked for that the library doesn't have: an "
-      + "action or a place (those aren't made new), or a silhouette that failed its checks. The closest was drawn instead.",
-      body: missingTable(pieces) }),
-    section({ num: "3.3", title: "Silhouettes only", text: "Every new visual passes three checks, or the library's closest is used instead.",
+    section({ num: "3.1", title: "The places", text: "Each with the lights it has and what can happen in it.",
+      body: table(["Place", "What it is", "Light", "What can happen there"], clips.places.map(p => h("tr", {},
+        h("td", {}, h("b", {}, words(p.kind))), h("td", { class: "small" }, p.what),
+        h("td", { class: "small" }, p.lights.join(", ")),
+        h("td", { class: "small muted" }, p.actions.map(words).join(", "))))) }),
+    section({ num: "3.2", title: "The actions", text: "What people do, moved as in the test clips.",
+      body: table(["Action", "What it shows", "Who", "Where"], clips.actions.map(a => h("tr", {},
+        h("td", {}, h("b", {}, words(a.name))), h("td", { class: "small" }, a.what),
+        h("td", { class: "small" }, a.who === "him" ? "him" : "anyone"),
+        h("td", { class: "small muted" }, a.places.map(words).join(", "))))) }),
+    section({ num: "3.3", title: "The shadow", text: "His habit: a floating head, only ever right behind him, at his shoulder.",
       body: h("div", { class: "card card-pad" }, h("ul", { class: "lessons" },
-        h("li", {}, h("b", {}, "Made of shapes: "), "solid filled shapes in the library's own dark tones; no text, "
-          + "outlines, gradients, photos or AI pictures."),
-        h("li", {}, h("b", {}, "Measured: "), "mostly solid dark fill and a closed shape (not a line drawing), its lit "
-          + "edge and accent kept small."),
-        h("li", {}, h("b", {}, "Looked at: "), "Gemini sees it next to three of the library's silhouettes: the same "
-          + "look, and clearly what the script asked for."))) }));
-}
-
-function visualGrid(made) {
-  if (!made.length) return h("p", { class: "muted" }, "None yet: every script so far could be drawn with what the library has.");
-  return h("div", { class: "visual-grid" }, made.map(v => h("figure", { class: "visual-card" },
-    h("img", { src: v.preview, alt: v.says, loading: "lazy" }),
-    h("figcaption", {}, h("b", {}, v.says),
-      h("small", { class: "muted" }, `${v.kind === "picture" ? "Bubble picture" : "Thing"} · for “${v.made_for || "a story"}”`
-        + (v.made_at ? ` · ${fmtWhen(v.made_at)}` : "")),
-      h("button", { class: "btn btn-sm", type: "button", onclick: async ev => {
-        if (!confirm(`Remove “${v.says}” from the library?\n\nLater stories won't use it; a story already made with it keeps its own.`)) return;
-        ev.target.disabled = true;
-        try { await api(`/api/visuals/${encodeURIComponent(v.name)}/remove`, { method: "POST" }); await loadVisuals(); }
-        catch (e) { ev.target.disabled = false; toast(e.message, "error"); }
-      } }, "Remove")))));
+        Object.entries(clips.roles).map(([k, v]) => h("li", {}, h("b", {}, `${cap(words(k))}: `), v)),
+        Object.entries(clips.shadow).map(([k, v]) => h("li", {}, h("b", {}, `Form “${words(k)}”: `), v)))) }),
+    section({ num: "3.4", title: "Not in the test clips", text: "What the scripts asked for that the clips don't have. The closest "
+      + "was drawn instead.", body: missingTable(pieces) }));
 }
 
 function missingTable(pieces) {
-  if (!pieces.length) return h("p", { class: "muted" }, "Nothing: everything the scripts asked for is in the library.");
+  if (!pieces.length) return h("p", { class: "muted" }, "Nothing: everything the scripts asked for is in the clips.");
   return table(["Missing", "Wanted by"], pieces.map(p => h("tr", {}, h("td", {}, h("b", {}, p.what)),
     h("td", { class: "small" }, p.stories.map(id => h("a", { href: `#studio/${id}`, style: "margin-right:8px" }, `#${id}`))))));
 }
@@ -1373,8 +1358,8 @@ function makingDetail(v) {
           : "Its script shows here once it's written.", " The bar at the top of the page follows every step."),
         now && h("p", { class: "small" }, h("b", {}, "Now: "), now),
         d?.closing_line && h("p", { class: "muted small" }, "Closing line: ", h("b", {}, d.closing_line)),
-        d?.script && h("details", { class: "more", open: true }, h("summary", {}, "The script, as your script writer wrote it"),
-          h("p", { class: "desc-ro" }, d.script)))));
+        (d?.script_text || d?.script) && h("details", { class: "more", open: true }, h("summary", {}, "The script, as your script writer wrote it"),
+          h("p", { class: "desc-ro" }, d.script_text || d.script)))));
 }
 
 /** A video made by an earlier version of the channel: shown as it is; the agents don't make or post this kind any more. */
@@ -1428,10 +1413,24 @@ const ACT_NAMES = { ordinary: "His life", falls_apart: "It falls apart", rock_bo
                     hook: "The hook", incident: "The major incident", collapse: "The collapse",
                     transformation: "The transformation", payoff: "The dream life" };
 
-/** A stage's name, and the chapter Agent 3 named it ("The hook · “The Double Life”"). */
+/** A stage's name (your script writer's nine phases, or an earlier story's stages), and the chapter it was named
+ *  ("The pit · “Night shift”"). */
 function stageName(v, act) {
   const own = v.stage_names?.[act];
-  return `${ACT_NAMES[act] || cap(act || "")}${own ? ` · “${own}”` : ""}`;
+  return `${v.phases?.[act] || ACT_NAMES[act] || cap(act || "")}${own ? ` · “${own}”` : ""}`;
+}
+
+/** A story's length as estimated: a Short's in seconds, a long story's in minutes. */
+function estimateWords(seconds, form) {
+  if (!seconds) return "";
+  return form === "short" ? `~${Math.round(seconds)} s` : `~${Math.round(seconds / 6) / 10} min`;
+}
+
+/** The Shadow's power over a shot (10 rules him, 0 is gone): "7" or "7→5". */
+function powerWords(p) {
+  if (!Array.isArray(p) || p.length < 2) return "";
+  const [a, b] = p.map(x => Math.round(Number(x) * 10) / 10);
+  return a === b ? `shadow ${a}` : `shadow ${a}→${b}`;
 }
 
 /** A story in the Studio: its film and its short version, the Reviewer's verdict, every shot with its bubbles (the
@@ -1458,7 +1457,7 @@ function storyDetail(v) {
       : "Made after the film: the whole story in under a minute, drawn upright."));
   const shortFacts = sv && [sv.seconds ? `${Math.round(sv.seconds)} s` : sv.estimate ? `~${Math.round(sv.estimate)} s` : "",
     sv.scenes && `${sv.scenes} scenes`, sv.words && `${sv.words} words`].filter(Boolean).join(" · ");
-  const length = v.duration ? mmss(v.duration) : v.estimate ? `~${Math.round(v.estimate / 6) / 10} min` : "";
+  const length = v.duration ? mmss(v.duration) : estimateWords(v.estimate, v.form);
   return h("article", { class: "card" },
     h("div", { class: "detail-head" },
       h("div", { class: "row" }, h("span", { class: "tag" }, [cap(v.theme || ""), v.kind, formWord(v.form)].filter(Boolean).join(" · ")), statusPill(v),
@@ -1470,7 +1469,9 @@ function storyDetail(v) {
     h("div", { class: "story-top" },
       h("div", {}, film, v.chapters?.length > 0 && h("div", { class: "chapters" }, v.chapters.map(c =>
         h("span", { class: "tag" }, c.at != null ? `${mmss(c.at)} ` : "", c.name))),
-        v.closing_line && h("p", { class: "muted small", style: "margin-top:8px" }, "Closing line: ", h("b", {}, v.closing_line))),
+        v.closing_line && h("p", { class: "muted small", style: "margin-top:8px" }, "Closing line: ", h("b", {}, v.closing_line)),
+        v.script && v.final_image && h("p", { class: "muted small", style: "margin-top:8px" }, "The final picture (no words): ",
+          h("b", {}, v.final_image))),
       sv && h("div", { class: "story-short" }, h("p", { class: "sub-head", style: "margin-top:0" }, "Short version"), short,
         h("p", { class: "muted small" }, shortFacts || "Shorts and Reels"))),   // (only a story made before 2026-11-23)
     h("div", { class: "detail-body single" },
@@ -1489,6 +1490,7 @@ function storyDetail(v) {
         v.error && h("div", { class: "callout", dataset: { tone: "bad" } }, v.error),
         v.notes?.length > 0 && editable && h("details", { class: "more" }, h("summary", {}, "The Story writer's notes"),
           h("ul", { class: "issues" }, v.notes.map(n => h("li", {}, n)))),
+        scriptPanel(v),
         h("p", { class: "sub-head" }, v.silent === false ? "The narrator's script" : "The film, shot by shot"),
         storyMoments(v),
         sv && h("p", { class: "sub-head" }, "The short version, shot by shot"),
@@ -1533,7 +1535,11 @@ function shortBox(v) {
       onclick: () => runTask("short", v.id) }, "Send the short version")));
 }
 
-const BUBBLE_VERBS = { say: "says", think: "thinks", shout: "shouts", picture: "pictures" };
+const BUBBLE_VERBS = { say: "says", think: "thinks", shout: "shouts", whisper: "whispers", picture: "pictures" };
+const SHADOW_PART = { tempts: "the shadow tempts him", wins: "he gives in to it", denied: "he denies the shadow",
+                      resisted: "he refuses it again", appears: "its first appearance", look: "The Look",
+                      refused: "he refuses it: a piece breaks off", ignored: "he doesn't answer it any more",
+                      last: "the Last Whisper" };
 
 /** A shot's bubbles: who, how (says, thinks, shouts, pictures), the words (a picture's name in brackets) and the second
  *  each comes. */
@@ -1553,7 +1559,9 @@ function momentItem(v, m, k, first, { last = false, film = true } = {}) {
     h("div", {},
       h("span", { class: "who" }, first ? (film ? stageName(v, m.act) : (ACT_NAMES[m.act] || cap(m.act || ""))) : "", first && " · ",
         h("small", { class: "muted" }, [`${film ? "shot" : "scene"} ${m.shot}`, m.at != null && mmss(m.at),
-                                         m.quiet && "quiet"].filter(Boolean).join(" · "))),
+                                         m.quiet && !v.script && "quiet", m.object && `close-up: ${m.object.replace(/_/g, " ")}`,
+                                         m.stamp && `“${m.stamp}” on screen`, SHADOW_PART[m.shadow],
+                                         powerWords(m.power)].filter(Boolean).join(" · "))),
       m.shows && h("p", { class: "muted small" }, m.shows),
       m.line && h("p", { class: "line" }, m.line),
       m.bubbles?.length > 0 && bubbleList(m.bubbles)));
@@ -1584,6 +1592,26 @@ function shortMoments(v) {
   }));
 }
 
+/** A story of your script writer's: its bible (who he is, the Shadow, the cast, his vices and their disciplines, what's
+ *  planted and paid off, the twin shots) and the script as it wrote it. */
+function scriptPanel(v) {
+  if (!v.script || (!v.bible && !v.script_text)) return null;
+  const b = v.bible || {}, p = b.protagonist || {};
+  const item = (head, text) => text && h("li", {}, h("b", {}, head), text);
+  const list = (xs, f) => (xs || []).map(f).filter(Boolean).join("; ");
+  return h("div", {},
+    h("p", { class: "sub-head" }, "The story bible"),
+    h("div", { class: "card card-pad" }, h("ul", { class: "lessons" },
+      item("Him: ", [p.name, p.age && `${p.age}`, p.before && p.after && `${p.before} → ${p.after}`, p.voice].filter(Boolean).join(" · ")),
+      item("The Shadow: ", [b.shadow, b.curve && `its power ${b.curve}`].filter(Boolean).join(" · ")),
+      item("The people: ", list(b.cast, c => [c.name, c.role && `(${c.role})`, c.look && `: ${c.look}`].filter(Boolean).join(" "))),
+      item("His vices and their disciplines: ", list(b.vices, x => `${x.vice} → ${x.discipline}`)),
+      item("Planted and paid off: ", list(b.ledger, x => `${x.plant} → ${x.payoff}`)),
+      item("Twin shots: ", list(b.twins, x => `${x.first} and ${x.second}`)))),
+    v.script_text && h("details", { class: "more" }, h("summary", {}, "The script, as your script writer wrote it"),
+      h("p", { class: "desc-ro" }, v.script_text)));
+}
+
 /** Agent 3's storyboard: the places it designed for this story, the people around him, what the library lacked. */
 function boardPanel(v, editable) {
   if (!v.places?.length) return null;
@@ -1594,11 +1622,12 @@ function boardPanel(v, editable) {
       h("figcaption", {}, h("b", {}, p.name || p.id),
         h("span", {}, [p.light, p.weather && p.weather !== "clear" && p.weather, p.words].filter(Boolean).join(" · ")))))),
     h("p", { class: "sub-head" }, "The people"),
-    h("ul", { class: "issues" }, h("li", {}, h("span", {}, h("b", {}, "him"), ": always the same man, in his teal hoodie")),
+    h("ul", { class: "issues" }, h("li", {}, h("span", {}, h("b", {}, "him"), `: always the same hero in his teal hoodie${
+      v.hero?.age ? ` (${v.hero.name || "him"}, ${v.hero.age})` : ""}`)),
       (v.cast || []).map(c => h("li", {}, h("span", {}, h("b", {}, c.id), `: ${c.role || ""}`,
         c.words && h("span", { class: "muted" }, ` (${c.words})`))))),
-    v.realization && h("p", { class: "muted small" }, `The music starts at shot ${v.realization}: his realization.`),
-    v.missing?.length > 0 && h("details", { class: "more" }, h("summary", {}, `Missing from the library (${v.missing.length})`),
+    v.realization && h("p", { class: "muted small" }, `Shot ${v.realization}: where the story turns.`),
+    v.missing?.length > 0 && h("details", { class: "more" }, h("summary", {}, `Not in the drawn world (${v.missing.length}): the closest was drawn`),
       h("ul", { class: "issues" }, v.missing.map(m => h("li", {}, m)))),
     editable && v.board_notes?.length > 0 && h("details", { class: "more" }, h("summary", {}, "What code changed in the storyboard"),
       h("ul", { class: "issues" }, v.board_notes.map(n => h("li", {}, n)))));
@@ -1619,11 +1648,12 @@ function renderStories(root, list, selected) {
   const avg = list.length ? list.reduce((n, v) => n + (v.estimate || 0), 0) / list.length : 0;
   root.replaceChildren(
     pageHead({ eyebrow: "02 · Agent 2 · Story", agent: "story", title: "Stories",
-      lede: "Agent 2 is your script writer: your own prompt, word for word, writes each day's story from Agent 1's brief, "
-        + "in its six stages (the hook, the major incident, the collapse, rock bottom, the transformation, the dream life), "
-        + "with its title, its core message and its closing line. There's no narrator: Agent 2 then turns the story into "
-        + "moments, what we see and what the people say and think in bubbles, and code checks the channel's rules (adults "
-        + "only, nothing explicit, no gore, no brands, the length). Change any bubble's words before the film is made.",
+      lede: "Agent 2 is your script writer: your own prompt (the Transformation Scriptwriter), word for word, writes each "
+        + "story from Agent 1's concept: its story bible, then its nine phases in shots, each with what we see, hear and feel "
+        + "and the lines spoken on screen. Code makes its shots the film's, word for word, and checks the rules: the "
+        + "Shadow's power from 10 to 0 as your prompt says (The Look, a refusal for every vice, the Last Whisper), its words "
+        + "never about hurting himself or anything sexual; a high-school hero never with alcohol, smoking, drugs, betting or "
+        + "anything sexual; nothing explicit, no gore, no brands; the length. Change any bubble's words before the film is made.",
       actions: [caseButton({ primary: true })] }),
     kpis([
       { label: "Waiting", value: list.length, note: "written, not posted yet", tone: list.length ? null : "warn" },
@@ -1643,7 +1673,8 @@ function renderStories(root, list, selected) {
   syncButtons();
 }
 
-/** The story's words to edit: its title, every bubble's words, and the closing line (the end quote). */
+/** The story's words to edit: its title, every bubble's words, and the closing line (the end quote; a story of your script
+ *  writer's has none: it ends on its final picture). */
 function storyEditor(v) {
   const dirty = () => state.dirty.add(v.id);
   const title = h("input", { class: "input", value: v.title || "", maxlength: 60, oninput: dirty, "aria-label": "The title" });
@@ -1659,7 +1690,7 @@ function storyEditor(v) {
       .map(x => ({ shot: m.shot, bubble: x.i + 1, text: x.text.value })));
     try {
       const updated = await api(`/api/videos/${v.id}`, { method: "PATCH", json: {
-        title: title.value, closing_line: closing.value, bubbles } });
+        title: title.value, ...(v.script ? {} : { closing_line: closing.value }), bubbles } });
       state.dirty.delete(v.id);
       Object.assign(v, updated);
       toast("Saved. The Animator makes the film again with the new words.", "ok");
@@ -1672,7 +1703,7 @@ function storyEditor(v) {
   return h("article", { class: "card" },
     h("div", { class: "detail-head" },
       h("div", { class: "row" }, h("span", { class: "tag" }, [cap(v.theme || ""), v.kind, formWord(v.form)].filter(Boolean).join(" · ")), statusPill(v),
-        h("span", { class: "muted small" }, `#${v.id} · ${v.bubble_count || 0} bubbles · ~${Math.round((v.estimate || 0) / 6) / 10} min`)),
+        h("span", { class: "muted small" }, [`#${v.id}`, `${v.bubble_count || 0} bubbles`, estimateWords(v.estimate, v.form)].filter(Boolean).join(" · "))),
       h("h2", {}, v.title), h("p", { class: "angle" }, v.logline)),
     h("div", { class: "detail-body single" }, h("div", {},
       h("label", { class: "label" }, "Title"), title,
@@ -1686,8 +1717,10 @@ function storyEditor(v) {
             h("span", { class: "bubble-who" }, who(b)), text))))))
         : h("p", { class: "muted" }, "Its bubbles come with its storyboard, when the Animator makes the film; then their "
             + "words can be changed here."),
-      h("label", { class: "label", style: "margin-top:12px" }, "Closing line (the end quote: shown on screen at the end)"),
-      closing)),
+      v.script ? v.final_image && h("p", { class: "muted small", style: "margin-top:12px" }, "It ends on its final picture, "
+          + "with no words: ", h("b", {}, v.final_image))
+        : [h("label", { class: "label", style: "margin-top:12px" }, "Closing line (the end quote: shown on screen at the end)"),
+           closing])),
     h("div", { class: "detail-actions" },
       h("button", { class: "btn btn-sm btn-primary", type: "button", onclick: save }, "Save"),
       h("a", { class: "btn btn-sm", href: `#studio/${v.id}` }, "Open in the Studio")));
@@ -1695,36 +1728,44 @@ function storyEditor(v) {
 
 // ------------------------------------------------------------------ L2 the look
 
-/** The look every story is drawn in: the silhouettes, the bubbles its people talk and think in, its habit shown big. */
+/** The look every story is drawn in: One Habit Away, its shadow, its bubbles, its sound. */
 function loadLook() {
   const item = (head, text) => h("li", {}, h("b", {}, head), text);
   $("#view-host").replaceChildren(
     pageHead({ eyebrow: "L2 · Library", title: "The look",
-      lede: "Every story is drawn in code in your own look (your description, kept word for word and encrypted): black "
-        + "silhouettes with a thin red rim, two white eyes, his teal hoodie, film light, letterbox bars and grain. There's "
-        + "no narrator: the people talk and think in bubbles, and the habit each story is about is shown big." }),
-    section({ num: "L2.1", title: "The bubbles", text: "What the people say and think, drawn over their heads in the same look.",
+      lede: "Every story is drawn in code exactly like your test clips (your character's description and movement, kept word "
+        + "for word and encrypted): the round black head and two white eyes, thick ink lines, flat colours, his teal hoodie, "
+        + "everyone else in other colours. There's no narrator: what they say is in bubbles, under it the sounds of what "
+        + "happens and music in parts, with silence where it's meant." }),
+    section({ num: "L2.1", title: "The shadow", text: "His habit, always the same way.",
       body: h("div", { class: "card card-pad" }, h("ul", { class: "lessons" },
-        item("Four kinds: ", "a rounded speech bubble when people talk to each other, a thought cloud when he's alone, a "
-          + "spiky burst for a shout (swearing only as “#@%!”), and a cloud with a small picture in it."),
-        item("How they look: ", "a cream fill, the thin coral-red rim and dark plum letters; at most 12 words and 3 rows."),
-        item("Time to read: ", "1 second to find a bubble, then 2.5 words a second (at least 2.5 seconds; a picture 2.5 "
-          + "seconds, 1 more with words). In a conversation the earlier bubble stays, dimmed, until the reply is read: at "
-          + "most two on screen."),
-        item("The end quote: ", "the closing line is shown on screen at the end, as before."))) }),
-    section({ num: "L2.2", title: "The habit, shown big", text: "Each story's own habit, exaggerated like a cartoon. No piece "
-      + "belongs to a topic: the storyboard picks what fits the story.",
+        item("What it is: ", "a floating black head with red eyes, only ever right behind him at his shoulder (or in a "
+          + "mirror, behind his reflection): his own dark side, never another character, never a body."),
+        item("Its power, 10 to 0: ", "bigger than his head while it rules him, swelling back at his Fall; cracked and "
+          + "shrinking to the size of a fist as he wins; a piece breaks off as ash at each refusal."),
+        item("The Look: ", "at his breaking point everything stops, the sound drops to a ringing silence, and for the first "
+          + "time he turns and looks it in the eye. Its eyes falter."),
+        item("The end: ", "the Last Whisper: one last offer, his last no, and it's gone (ash, glass, a speck, into the "
+          + "mirror, sunlight, or he walks through it). In the final mirror, only him. Nobody ever fights it."),
+        item("Its words: ", "10 words at most: it tempts, mocks, rages and begs; never about hurting himself or anyone, "
+          + "nothing sexual."))) }),
+    section({ num: "L2.2", title: "The bubbles", text: "What the people say and think, beside their heads.",
       body: h("div", { class: "card card-pad" }, h("ul", { class: "lessons" },
-        item("Eyes: ", "hearts, dollar signs, spirals, droopy, furious, side-eye, smug, sobbing, terrified, on fire."),
-        item("Marks round the head: ", "steam, a throbbing vein, sweat, drool, Zzz, hearts, $, a rain cloud, flies, dizzy "
-          + "stars, a jolt, trembling, “?”, “!”, sparkles, auras, notification dots."),
-        item("Actions, things and effects: ", "31 exaggerated actions, 17 things that overdo a place, 9 effects (the room "
-          + "flushing red, the colours draining, time racing by, the camera shaking...), a phone seen face-on with 8 "
-          + "screens, and 66 small pictures for the bubbles."),
-        item("Always used: ", "code checks that every storyboard shows its habit big in at least 6 shots of his fall (a "
-          + "virtue: 4 before his realization and 2 after), and adds it itself when one falls short."))) }),
-    section({ num: "L2.3", title: "Tests", text: "The look's tests, made on this computer.",
-      body: h("p", {}, h("a", { href: "/style-test" }, "See the style tests →")) }));
+        item("Four kinds: ", "a rounded speech bubble, a thought cloud, a spiky burst for a shout (swearing only as “#@%!”), "
+          + "and the shadow's whisper: a black bubble with a red edge."),
+        item("How they look: ", "cream with a thick ink edge; at most 12 words and 3 rows; one at a time, clear of faces and marks."),
+        item("Time to read: ", "1 second to find a bubble, then 2.5 words a second (at least 2.5 seconds)."),
+        item("The end: ", "the film's final picture, with no words (a story from before 2 December: its final takeaway "
+          + "in big letters over the last shot)."))) }),
+    section({ num: "L2.3", title: "The sound", text: "What happens on screen, where it happens (left or right), and music in parts.",
+      body: h("div", { class: "card card-pad" }, h("ul", { class: "lessons" },
+        item("Recordings (CC0): ", "typing, the phone, steps, the alarm, sobs, laughs, punches, lockers, a crowd cheering, "
+          + "the shower, eating and drinking, a can, a lighter, weights, coins, an engine, a whoosh."),
+        item("Made in code: ", "the bubbles' pop, the shadow's whisper and arrival (a reversed inhale), its cracking and "
+          + "endings, The Look's ringing silence, the cold open's rewind."),
+        item("Music (Kevin MacLeod, CC BY 4.0, credited in the description): ", "dark in the Pit, gone from The Look until "
+          + "the Struggle, dark in the Struggle, driving through the Grind and the Payoff, gone just before a fight's last "
+          + "blow, warm in the New Life. A story from before 2 December has none."))) }));
   syncButtons();
 }
 
@@ -1739,12 +1780,12 @@ function seriesCard(s) {
   const short1 = time((cy.shorts_at || ["21:00"])[0]);
   const short2 = time((cy.shorts_at || ["21:00", "03:00"])[1]);
   const longAt = time(cy.long_at || se.post_at || "21:00");
-  const nights = h("input", { class: "input", type: "number", min: 1, max: 6, value: cy.short_days ?? 3, disabled: ro });
+  const nights = h("input", { class: "input", type: "number", min: 1, max: 6, value: cy.short_days ?? 6, disabled: ro });
   const start = h("input", { class: "input", type: "date", value: cy.start || "", disabled: ro });
-  const shortLow = h("input", { class: "input", type: "number", min: 1, max: 3, step: 0.5, value: (se.short_minutes || [2, 3])[0], disabled: ro });
-  const shortHigh = h("input", { class: "input", type: "number", min: 1, max: 3, step: 0.5, value: (se.short_minutes || [2, 3])[1], disabled: ro });
-  const low = h("input", { class: "input", type: "number", min: 2, max: 8, step: 0.5, value: (se.minutes || [3, 4])[0], disabled: ro });
-  const high = h("input", { class: "input", type: "number", min: 2, max: 10, step: 0.5, value: (se.minutes || [3, 4])[1], disabled: ro });
+  const shortLow = h("input", { class: "input", type: "number", min: 0.5, max: 3, step: 0.25, value: (se.short_minutes || [0.75, 1.5])[0], disabled: ro });
+  const shortHigh = h("input", { class: "input", type: "number", min: 0.5, max: 3, step: 0.25, value: (se.short_minutes || [0.75, 1.5])[1], disabled: ro });
+  const low = h("input", { class: "input", type: "number", min: 2, max: 8, step: 0.5, value: (se.minutes || [3, 5])[0], disabled: ro });
+  const high = h("input", { class: "input", type: "number", min: 2, max: 10, step: 0.5, value: (se.minutes || [3, 5])[1], disabled: ro });
   const repeat = h("input", { class: "input", type: "number", min: 1, max: 365, value: se.repeat_after_days ?? 30, disabled: ro });
   const vices = h("textarea", { class: "input", rows: 2, disabled: ro });
   vices.value = (se.themes?.vices || []).join(", ");
@@ -1793,7 +1834,8 @@ const ISSUE_KINDS = { too_dark: "Too dark to see", hard_to_read: "Hard to read",
                       broken_picture: "Broken picture", unsuitable: "Unsuitable", off_look: "Outside the look",
                       text_unreadable: "Text hard to read", unclear: "Narrator unclear", not_narrator: "Not the narrator's voice",
                       bubbles: "Bubbles", bubble_short: "A bubble too short to read", bubble_wrong: "A bubble misplaced",
-                      habit_not_shown: "The habit not shown big", short_bubbles: "Short version: bubbles",
+                      habit_not_shown: "The habit not shown big", shadow_wrong: "The shadow not only at his shoulder",
+                      short_bubbles: "Short version: bubbles",
                       short_bubble_short: "Short version: a bubble too short to read",
                       short: "Short version", short_length: "Short version's length",
                       short_unclear: "Short version: narrator unclear", short_voice: "Short version: not his voice",
@@ -1836,10 +1878,10 @@ async function loadReview() {
         h("li", {}, h("b", {}, "The short version: "), "its bubbles measured like the film's, and 4 of its frames in the "
           + "look below (its first shot, two scenes, its closing line). A problem only it has is fixed in it alone: "
           + "the sounds under it, or a new script from Agent 2."),
-        h("li", {}, h("b", {}, "Sound: "), `loudness near ${c.loudness} LUFS, no clipping, no dead silence.`),
+        h("li", {}, h("b", {}, "Sound: "), `loudness near ${c.loudness} LUFS, no clipping. The sound is what happens on screen, with music in parts and silences on purpose, so quiet stretches are its own.`),
         h("li", {}, h("b", {}, "The bubbles: "), `at least ${c.bubbles_least} in a film (its people talk and think), each on screen long enough to read (1 second to find it, then 2.5 words a second), none past the end; in the frames, none over a face, cut off or pointing at the wrong person.`),
-        h("li", {}, h("b", {}, "The habit: "), "shown big where the story needs it, in his fall: exaggerated eyes, marks round his head, exaggerated actions."),
-        h("li", {}, h("b", {}, "The look: "), `Gemini looks at a frame of every scene (up to ${c.frames}), the title and the closing line, against what each should show and your look description: too dark, unreadable, broken, unsuitable or outside the look sends that scene back to be drawn again.`))) }),
+        h("li", {}, h("b", {}, "The shadow: "), "only ever a floating head right behind him (or behind his reflection in a mirror), never a body, nobody fighting it."),
+        h("li", {}, h("b", {}, "The look: "), `Gemini looks at a frame of every scene (up to ${c.frames}), The Look, the Last Whisper, every fight and the last picture, against what each should show and your look description: too dark, unreadable, broken, unsuitable or outside the look sends that scene back to be drawn again.`))) }),
     section({ num: "5.3", title: "Lessons it has taught", text: `A problem in ${c.recurring} of the last ${c.lookback} first looks becomes a standing fix or advice.`,
       body: Object.keys(taught).length
         ? h("div", { class: "taught" }, Object.entries(taught).map(([agent, t]) => h("div", { class: "card card-pad", dataset: { agent } },
@@ -2151,8 +2193,9 @@ async function loadMusic() {
 
   $("#view-music").replaceChildren(
     pageHead({ eyebrow: "L1 · Library", title: "Music",
-      lede: "The stories' music: each film gets one of these tracks, chosen from its title. It plays low from the first "
-        + "second, lifts at his realization and swells to the end." }),
+      lede: "The tracks on file. A film of your script writer's plays its music in parts by its phases (dark, driving, "
+        + "warm: three tracks of Kevin MacLeod's chosen by its title, in tools/onehabit_render.py), each credited in its "
+        + "description; tracks added here are for the earlier, narrated stories and aren't played by the new films." }),
     kpis([
       { label: "Tracks", value: tracks.length, tone: tracks.length ? null : "warn", note: tracks.length ? "one per story" : "the films have no music" },
       { label: "With a credit line", value: tracks.filter(t => t.credit).length, note: "added to the description at upload" },

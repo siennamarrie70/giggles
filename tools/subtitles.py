@@ -32,6 +32,9 @@ BINDS = {"the", "a", "an", "his", "her", "their", "its", "my", "your", "our", "t
          "very"}             # words that hold on to the next one: a cue never ends on one if it can help it
 
 
+ARTICLES = {"the", "a", "an"}   # a cue ending on one is worst of all
+
+
 def split(text: str, fits) -> list[str]:
     """A line's words cut into as few cues as fit (fits(text) -> bool), or one more when that breaks it better: each
     break after a full stop if it can, else a comma, as evenly as can be, never a word alone."""
@@ -58,6 +61,8 @@ def split(text: str, fits) -> list[str]:
             return 0.0
         if BREAK.search(w):
             return 0.25
+        if _bare(w) in ARTICLES:   # (never "...three, the / alarm": 2026-12-09)
+            return 4.0
         if _bare(w) in BINDS:
             return 2.2
         return 0.6 if _bare(words[j]) in OPENS else 1.5

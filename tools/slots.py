@@ -1,5 +1,5 @@
 """
-The posting timetable (your plan of 2026-11-23): two Shorts a night for `series.cycle.short_days` (3) nights, at
+The posting timetable (your plan of 2026-11-23): two Shorts a night for `series.cycle.short_days` (6) nights, at
 `series.cycle.shorts_at` (21:00, then 03:00 that same night), each one also a Reel on Instagram at the same time; then a
 night with one long story (3-4 minutes) at `series.cycle.long_at` (21:00), on YouTube only; then round again. On the
 clock of `schedule.timezone` (config/channel.yaml). The moment a video goes public is its "slot", and every slot is for
@@ -38,7 +38,7 @@ FORMS = ("short", "long")
 FORM_WORDS = {"short": "Short", "long": "long story"}
 SHORT_DAYS = (1, 6)               # nights of Shorts before each long story's night, fewest and most
 SHORTS_MOST = 3                   # Shorts a night at most
-CYCLE_DEFAULT = {"start": "", "short_days": 3, "shorts_at": ["21:00", "03:00"], "long_at": "21:00"}
+CYCLE_DEFAULT = {"start": "", "short_days": 6, "shorts_at": ["21:00", "03:00"], "long_at": "21:00"}
 
 
 def iso(moment: datetime) -> str:

@@ -13,31 +13,34 @@ schedule:
                              # that gets stuck has time before its slot could go empty; 1 = only the next one
   make_at: "07:00"           # (ahead off) the morning run that makes the day's videos (at least an hour before the first)
 
-series:                      # the channel (your idea since 2026-11-15): motivation stories drawn in code in your
-                             # silhouette look, their people talking and thinking in bubbles (no narrator since
-                             # 2026-11-19). Since 2026-11-23 (your plan) in two kinds: Shorts of 2-3 minutes, upright, on
-                             # YouTube Shorts and Instagram Reels; and long stories of 3-4 minutes on YouTube
-                             # (tools/slots.py, workflows/produce_long.md)
+series:                      # the channel (your idea since 2026-11-15): motivation stories drawn in code in your One
+                             # Habit Away look (since 2026-12-01), their people talking in bubbles (no narrator since
+                             # 2026-11-19). Since 2026-11-23 (your plan) in two kinds: Shorts of 45-90 seconds, upright, on
+                             # YouTube Shorts and Instagram Reels; and long stories of 3-5 minutes on YouTube (your script
+                             # writer's SHORT and MEDIUM since 2026-12-02; tools/slots.py, workflows/produce_long.md)
   cycle:                     # the posting plan: two Shorts a night for short_days nights, then a night with one long
                              # story, then round again
     start: "2026-11-24"      # the first night of Shorts (your word, 2026-11-24: 24, 25, 26 Shorts, 27 the long story); every night before it has
                              # one long story (the stories made before the plan)
-    short_days: 3            # nights of Shorts before each long story's night
+    short_days: 6            # nights of Shorts before each long story's night (the stickman plan: 6 + 1 = a week)
     shorts_at: ["21:00", "03:00"]  # each night's Shorts in order (03:00: the same night, after midnight); each one also
                              # goes up on Instagram as a Reel at its time
     long_at: "21:00"         # the long story's time (YouTube only: no short version, no Reel)
   short_after_hours: 3       # (stories made before the plan) their short version went public as a Short this long after them
-  minutes: [3, 4]            # how long a long story runs (the Story writer aims inside this)
-  short_minutes: [2, 3]      # how long a Short runs (never 3:00 or more: YouTube's longest Short)
-  repeat_after_days: 30      # a theme isn't used again within this many days
-  themes:                    # the topics Agent 1 briefs your script writer with: a weakness and a virtue in turn
+  minutes: [3, 5]            # how long a long story runs (the Story writer aims inside this)
+  short_minutes: [0.58, 0.92]  # how long a Short runs (35-55 seconds: the stickman plan, 2026-12-11)
+  repeat_after_days: 14      # a topic isn't used again within this many days
+  themes:                    # the topics Agent 1 picks from (the stickman plan, 2026-12-11): battles (a habit or doubt from
+                             # vices, answered with a virtue) and lessons, in turn
     vices: ["lust", "laziness", "ego", "envy", "comfort", "procrastination", "anger", "self-pity", "the phone", "fear",
             "greed", "jealousy", "arrogance"]
     virtues: ["discipline", "obsession", "patience", "silence", "consistency", "sacrifice", "solitude", "focus", "courage",
               "self-respect"]
+    lessons: ["overthinking", "comparing yourself", "fear of failure", "starting over", "loneliness", "people-pleasing",
+              "rejection", "regret", "wasted time", "small steps", "saying no", "criticism", "patience with yourself"]
   category_id: "1"           # Film & Animation
   language: "en"
-  hashtags: ["#motivation", "#animation", "#shortfilm"]
+  hashtags: ["#motivation", "#stickman", "#animation"]
   narrator:                  # (not used since 2026-11-19: the films are silent) the voice that told the stories: Gemini's
                              # text-to-speech (free tier); kept so going back is easy
     name: "Algieba"          # Algieba, Umbriel, Achird or Sadaltager (your pick, 2026-11-16: Algieba, from style test 2)

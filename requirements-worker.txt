@@ -3,7 +3,7 @@
 -r requirements.txt
 ctranslate2==4.8.2
 faster-whisper==1.2.1
-filelock==4.2.4  # (comes with faster-whisper; 4.1.1 and older have known security flaws)
+filelock==4.3.0  # (comes with faster-whisper; 4.2.x and older have known security flaws: 30 advisories of 2026-12-04)
 imageio-ffmpeg==0.6.0
 onnxruntime==1.31.0
 opencv-python-headless==4.14.0.94

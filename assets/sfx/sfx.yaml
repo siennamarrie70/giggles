@@ -230,3 +230,285 @@ glass_set_down.mp3:
   title: Setting Down Glass On Table
   url: https://freesound.org/people/HogantheLogan/sounds/466791
   seconds: 1.54
+sniffle.mp3:
+  creator: SteveOShore
+  kind: sniffle
+  licence: cc0
+  seconds: 8.86
+  source: freesound
+  title: Man Sniffling
+  url: https://freesound.org/people/SteveOShore/sounds/157163
+body_thud.mp3:
+  creator: JonasTisell
+  kind: body_thud
+  licence: cc0
+  seconds: 0.33
+  source: freesound
+  title: Light Body thud (on clothing)
+  url: https://freesound.org/people/JonasTisell/sounds/496187
+whoosh.mp3:
+  creator: qubodup
+  kind: whoosh
+  licence: cc0
+  seconds: 0.45
+  source: freesound
+  title: Swipe Whoosh
+  url: https://freesound.org/people/qubodup/sounds/60007
+whoosh_big.mp3:
+  creator: Kinoton
+  kind: whoosh_big
+  licence: cc0
+  seconds: 0.8
+  source: freesound
+  title: 'Whoosh #1'
+  url: https://freesound.org/people/Kinoton/sounds/427823
+body_hit.mp3:
+  creator: MWsfx
+  kind: body_hit
+  licence: cc0
+  seconds: 0.85
+  source: freesound
+  title: Against the Wall.wav
+  url: https://freesound.org/people/MWsfx/sounds/573691
+  note: the part from 0.25 to 1.1 s of the recording
+body_slide.mp3:
+  creator: maatre
+  kind: body_slide
+  licence: cc0
+  seconds: 1.86
+  source: freesound
+  title: BF_slide the wall
+  url: https://freesound.org/people/maatre/sounds/735421
+book_drop_a.mp3:
+  creator: SpaceJoe
+  kind: book_drop_a
+  licence: cc0
+  seconds: 1.37
+  source: freesound
+  title: Book Drop - 2
+  url: https://freesound.org/people/SpaceJoe/sounds/484898
+book_drop_b.mp3:
+  creator: SpaceJoe
+  kind: book_drop_b
+  licence: cc0
+  seconds: 1.2
+  source: freesound
+  title: Book Drop - 3
+  url: https://freesound.org/people/SpaceJoe/sounds/484899
+book_drop_c.mp3:
+  creator: SpaceJoe
+  kind: book_drop_c
+  licence: cc0
+  seconds: 1.4
+  source: freesound
+  title: Book Drop - 5
+  url: https://freesound.org/people/SpaceJoe/sounds/484901
+laugh_guy.mp3:
+  creator: D.jones
+  kind: laugh_guy
+  licence: cc0
+  seconds: 4.7
+  source: freesound
+  title: 20 Year Old Boy, Laughing.flac
+  url: https://freesound.org/people/D.jones/sounds/525252
+  note: the part from 2.9 to 7.6 s of the recording
+laugh_mock.mp3:
+  creator: akapastels
+  kind: laugh_mock
+  licence: cc0
+  seconds: 4.05
+  source: freesound
+  title: Condescending MOcking Laugh.wav
+  url: https://freesound.org/people/akapastels/sounds/697899
+laugh_group.mp3:
+  creator: mrmunk
+  kind: laugh_group
+  licence: cc0
+  seconds: 6.56
+  source: freesound
+  title: Small Group Laughter
+  url: https://freesound.org/people/mrmunk/sounds/337795
+laugh_guy2.mp3:
+  creator: sqeeeek
+  kind: laugh_guy2
+  licence: cc0
+  seconds: 4.02
+  source: freesound
+  title: Laughter_man_sqeeek.wav
+  url: https://freesound.org/people/sqeeeek/sounds/380100
+locker_slam.mp3:
+  creator: chripei
+  kind: locker_slam
+  licence: cc0
+  seconds: 3.16
+  source: freesound
+  title: Locker Slam 2.mp3
+  url: https://freesound.org/people/chripei/sounds/393658
+locker_hit.mp3:
+  creator: kyles
+  kind: locker_hit
+  licence: cc0
+  seconds: 1.31
+  source: freesound
+  title: file cabinet metal locker hit or close drawer metal impact.wav
+  url: https://freesound.org/people/kyles/sounds/452620
+gasp.mp3:
+  creator: jayfrosting
+  kind: gasp
+  licence: cc0
+  seconds: 1.07
+  source: freesound
+  title: Gasp 4.wav
+  url: https://freesound.org/people/jayfrosting/sounds/333396
+exhale.mp3:
+  creator: otherthings
+  kind: exhale
+  licence: cc0
+  seconds: 1.12
+  source: freesound
+  title: Exhale_10115a.wav
+  url: https://freesound.org/people/otherthings/sounds/65619
+marker.mp3:
+  creator: deleted_user_7146007
+  kind: marker
+  licence: cc0
+  seconds: 3.03
+  source: freesound
+  title: Permanent Marker Writing
+  url: https://freesound.org/people/deleted_user_7146007/sounds/383872
+shower_run.mp3:
+  creator: sgarrison2127
+  kind: shower_run
+  licence: cc0
+  seconds: 10.03
+  source: freesound
+  title: shower running
+  url: https://freesound.org/people/sgarrison2127/sounds/178080
+crowd_cheer.mp3:
+  creator: qubodup
+  kind: crowd_cheer
+  licence: cc0
+  seconds: 4.05
+  source: freesound
+  title: Short Crowd Cheer 2.flac
+  url: https://freesound.org/people/qubodup/sounds/182572
+punch_a.mp3:
+  creator: ms107
+  kind: punch_a
+  licence: cc0
+  seconds: 0.89
+  source: freesound
+  title: Punch impact sound.wav
+  url: https://freesound.org/people/ms107/sounds/266823
+punch_b.mp3:
+  creator: newagesoup
+  kind: punch_b
+  licence: cc0
+  seconds: 1.04
+  source: freesound
+  title: PUNCH-BOXING-03.wav
+  url: https://freesound.org/people/newagesoup/sounds/348242
+weights_down.mp3:
+  creator: 14FPanskaBubik_Lukas
+  kind: weights_down
+  licence: cc0
+  seconds: 1.1
+  source: freesound
+  title: Laying of weights.WAV
+  url: https://freesound.org/people/14FPanskaBubik_Lukas/sounds/418551
+cough_man.mp3:
+  creator: RutgerMuller
+  kind: cough_man
+  licence: cc0
+  seconds: 2.53
+  source: freesound
+  title: Coughing Young Man (me).wav
+  url: https://freesound.org/people/RutgerMuller/sounds/51136
+chip_crunch.mp3:
+  creator: TheRichardGamer
+  kind: chip_crunch
+  licence: cc0
+  seconds: 0.89
+  source: freesound
+  title: Potato Chip Crunch
+  url: https://freesound.org/people/TheRichardGamer/sounds/191653
+gulp.mp3:
+  creator: OwlStorm
+  kind: gulp
+  licence: cc0
+  seconds: 0.47
+  source: freesound
+  title: Gulp (1)
+  url: https://freesound.org/people/OwlStorm/sounds/151234
+can_open.mp3:
+  creator: Khrinx
+  kind: can_open
+  licence: cc0
+  seconds: 2.04
+  source: freesound
+  title: Soda can - Open
+  url: https://freesound.org/people/Khrinx/sounds/333697
+pour_water.mp3:
+  creator: runirasmussen
+  kind: pour_water
+  licence: cc0
+  seconds: 6.03
+  source: freesound
+  title: Pouring Water
+  url: https://freesound.org/people/runirasmussen/sounds/172377
+sizzle_pan.mp3:
+  creator: beatmad
+  kind: sizzle_pan
+  licence: cc0
+  seconds: 8.05
+  source: freesound
+  title: sizzling_frypan.WAV
+  url: https://freesound.org/people/beatmad/sounds/201936
+engine_idle.mp3:
+  creator: Iridiuss
+  kind: engine_idle
+  licence: cc0
+  seconds: 6.95
+  source: freesound
+  title: Car engine idle
+  url: https://freesound.org/people/Iridiuss/sounds/349170
+coins_jar.mp3:
+  creator: kinglseyzissou
+  kind: coins_jar
+  licence: cc0
+  seconds: 1.54
+  source: freesound
+  title: coin drop into coins
+  url: https://freesound.org/people/kinglseyzissou/sounds/435780
+tray_drop.mp3:
+  creator: craigsmith
+  kind: tray_drop
+  licence: cc0
+  seconds: 2.04
+  source: freesound
+  title: G26-11a-Metal Tray Drop.wav
+  url: https://freesound.org/people/craigsmith/sounds/438329
+phone_set_down.mp3:
+  creator: kyles
+  kind: phone_set_down
+  licence: cc0
+  seconds: 1.02
+  source: freesound
+  title: phone cordless plastic put down on table.flac
+  url: https://freesound.org/people/kyles/sounds/637747
+lighter_flick.mp3:
+  creator: DeezSoundzTho
+  kind: lighter_flick
+  licence: cc0
+  seconds: 0.55
+  source: freesound
+  title: lighterflick.wav
+  url: https://freesound.org/people/DeezSoundzTho/sounds/407427
+hand_clap.mp3:
+  creator: xUMR
+  kind: hand_clap
+  licence: cc0
+  seconds: 0.55
+  source: freesound
+  title: clap.wav
+  url: https://freesound.org/people/xUMR/sounds/478657

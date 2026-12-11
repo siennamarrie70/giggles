@@ -1,21 +1,61 @@
-# Produce the day's story (the motivation series)
+# Produce the day's story (the stickman channel, since 2026-12-11)
+
+## Now: the glowing stickman (your plan of 2026-12-11)
+- **What's posted:** 2 Shorts a night (21:00 + 03:00 IST, each also an Instagram Reel) for 6 nights, then 1 long film
+  (3-5 min, wide, "TOPIC | An animated short film") on the 7th (`config/channel.yaml` cycle.short_days 6).
+- **Agent 1** (`agents/theme.py`): battles (a habit against a virtue) and lessons (`themes.lessons`) in turn; a topic
+  comes back after `repeat_after_days` (14); a fresh concept from Gemini (light model), told the drawable places.
+- **Agent 2** (`agents/story.py`, my writer prompt): the story as beats (a picture + up to 3 hand-written lines: him
+  white, the shadows red, captions, other people, messages). Code checks words, hook, ending, shape, runtime (reading
+  rule 1.2 s + 0.35 s a word) and the rules (`agents/rules.py`), sending problems back up to 3 times. Notes alone never
+  cost a retry.
+- **Agent 3** (`agents/stickboard.py`): one strong Gemini request maps each beat to the library (`tools/stick_words.py`:
+  place, move, others, effects, shadows, framing, transition, mood); code repairs every shot (a move that only happens
+  somewhere moves the place; a beat where a shadow speaks shows one; the last beat has none). Gemini out: each beat is
+  matched from its picture's own words, so a film is always made.
+- **Agent 4** (`tools/stick_render.py` via `agents/animator.py`): choreographs, draws in parallel (spawn workers),
+  scores by mood (Kevin MacLeod parts, a stretch of music at least 12 s in a long film) and masters to -17 LUFS;
+  stills of every beat; a long film's thumbnail (him on the left, the channel's lettering on the right).
+  By hand, no Gemini: `python -m agents.stickboard story.json --offline --out b.json` then
+  `python tools/stick_render.py b.json out.mp4 [--upright]`.
+- **The library catalog:** `python tools/stick_catalog.py` writes `.tmp/stick_library/index.html`.
+- Everything below is the earlier looks' procedure, kept for the way back (git tags).
+
+## Before 2026-12-11 (the motivation series)
 
 ## Objective
-One 3-4 minute motivational story a day, every day a new storyline (your redirect, 2026-11-16): written by **your own
-script-writer prompt** (sealed word for word in `prompts/script_writer.txt.enc`: six stages, a new character, incident,
-place and change every time), briefed each day the way your examples do it, and pictured from it alone: its own
-places, its own people, a shot for every moment, drawn in code in your silhouette look.
+A new motivational story every time: a concept from Gemini shaped like your example, a script by **your own
+script-writer prompt** (sealed word for word in `prompts/script_writer.txt.enc`; since 2026-12-02 the **Transformation
+Scriptwriter**, the one of 2026-12-01 kept beside it in `.tmp/prompts/script_writer_2026-12-01.txt`), drawn in code in
+the **One Habit Away look: exactly your test clips' character and animation** (your decision, 2026-12-01; the silhouettes
+before), now over the whole world your prompt's menu names (your answer of 2026-12-02: "draw the whole menu").
 
-**No narrator (your choice, 2026-11-19):** the film is silent. Its people talk to each other in speech bubbles, he
-thinks in thought clouds when he's alone, a shout is a spiky burst, and a cloud can hold a small picture. Every bubble
-stays long enough for an average person to read it. The closing line stays the **end quote** on screen. The habit the
-story is about is **shown big**, like a cartoon (exaggerated eyes, marks round the head, actions, things, effects), and
-code makes sure every film does it.
+**The script's form (your prompt):** a story bible, then nine phases (the cold open, the pit, the breaking point, the
+decision, the struggle, the grind, the results, the payoff, the new life) of shots, each with what we see, hear and
+feel, its lines spoken on screen, and the Shadow's power in its header. Code turns its shots into the film's word for
+word (`story.moments_of`: no second call to rewrite it). It ends on its final picture, with no words. The hero is a man
+or a high-school boy (15-18); younger children are spoken of, never shown.
+
+**The shadow (your decisions, 2026-12-01 and 12-02, answer 2 "your head, with power"):** his habit is the approved
+floating black head with red eyes, only ever right behind him at his shoulder (elsewhere only in a mirror, behind his
+reflection): his own dark side, never another character, never a body.
+- Its power runs from 10 to 0 by your prompt's rules: bigger than his head while it rules him, swelling back at his
+  Fall, cracked and shrinking to a fist as he wins; a piece breaks off as ash at each refusal; its whispers shrink with it.
+- Its First Appearance (its eyes opening in the mirror), **The Look** at the breaking point (everything freezes, the sound
+  drops to a ringing silence, he turns and looks it in the eye, its eyes falter), a refusal for every vice, the Last
+  Whisper and its end (ash, glass, a speck, into the mirror, sunlight, walked through), the Final Mirror (only him).
+- **Nobody ever fights it.** Its words (10 at most) tempt, mock, rage and beg: never self-harm, suicide or anything sexual.
+- The grin, the smoke neck, the orbiting and getting in his face stay in the script only (your answer 2).
+
+**No narrator (2026-11-19); music in parts (2026-12-02, your answer 4):** what people say shows in bubbles, held long
+enough for an average person to read; under it the sound of what happens on screen and music by the phases, with
+silence where it's meant. Also allowed since 2026-12-02: time stamps, fights between people (never with the Shadow),
+high-school heroes.
 
 **What goes out (your plan of 2026-11-23, `tools/slots.py`):** two **Shorts** a night for three nights, at 21:00 and
-03:00 IST (the 03:00 one after midnight, that same night), each a story of its own told in 2-3 minutes, drawn upright,
-posted as a YouTube Short and, when Instagram is on, as a Reel at the same time; then a night with one **long story**
-(3-4 minutes) at 21:00, on YouTube only; then round again (`series.cycle` in `config/channel.yaml`: its start date, the
+03:00 IST (the 03:00 one after midnight, that same night), each a story of its own told in 45-90 seconds (your prompt's
+SHORT), drawn upright, posted as a YouTube Short and, when Instagram is on, as a Reel at the same time; then a night with
+one **long story** (3-5 minutes, its MEDIUM) at 21:00, on YouTube only; then round again (`series.cycle` in `config/channel.yaml`: its start date, the
 nights of Shorts, the times). Every night before the start date has one long story (the stories made before the plan).
 The short version of each film (the whole story in under a minute, 2026-11-16 to 11-23) isn't made any more.
 Everything runs on free tiers.
@@ -25,18 +65,19 @@ of the channel live only in git (tags `v5-before-motivation`, `v6-motivation-ser
 eight-part arc, before the redirect) are set aside: they stay in the Studio and are never posted. Stories #5-#7 were
 narrated; #8 is the first silent one.
 
-## The six agents
+## The seven agents
 | Agent | What it does | Code |
 |---|---|---|
-| 1 Theme | Writes the day's **brief** for your writer, like your examples: "Write a story about LUST. <direction>" (a weakness one day, a virtue the next, from `series.themes`, never one used within `repeat_after_days`), or about one day in four "Choose a topic yourself. <direction>". The direction is one or two sentences, new every day, never close to a recent one. Your own brief from the Themes page goes first, word for word. One Gemini call (retried when too like an earlier one). | `agents/theme.py` |
-| 2 Story | **The story:** your writer's prompt is the whole system prompt; the brief is the message, with the channel's facts under it (he's a man, always drawn the same way, so his looks are never described; everyone is an adult; about 430-490 words, a Short 280-340; the film is shown without a narrator, its people speaking and thinking in bubbles, so give them real moments to speak and think; the recent stories, so this one is new). Gemini answers in your output format (Title, Central Theme, Core Message, Full Script, Final Closing Line). Code checks: 380-560 words (a Short 230-400), a new title of at most 70 characters, adults only, nothing explicit, no gore, weapons or self-harm, no real brands (3 tries). **The moments** (`write_moments`, a second call with the channel's own prompt, not yours): 28-45 moments across the six stages (at least 2 in each), each with what we see, who is in it and 0-2 bubbles (say, think, shout, or a picture from the library); at most 12 words a bubble (4 under a picture), at least 18 bubbles, 95-195 seconds of reading in all (a Short: 18-28 moments, at least 12 bubbles, 70-115 s), at most 8 people, the closing line never a bubble. Code checks it (the speakers among the moment's people, adults only, nothing explicit, no brands; 3 tries). (Until 2026-11-23 the **short version** was written here too: `write_short`, kept for going back.) | `agents/story.py` |
-| 3 Animator | First the **storyboard** (`agents/storyboard.py`, one Gemini call, up to 3): from the moments, your look text word for word and the library, Gemini designs this story's places (6-14, a Short 4-9, each a kind of place with its look, things, light, weather and effects), the people around him (the moments' people, by their ids, each with a look), a shot for every moment in order plus 2-8 quiet ones (its stage, place, what he does where and with what eyes and marks, who else is there, a phone's screen, the framing: wide, medium, close or a detail of a thing, the camera's move, an event, what the picture shows), the habit it shows big, the shot where he realizes (the music lifts there), six chapter names, the thumbnail's shot and words (a white lead-in and a yellow punch), the description and tags. Code checks it and repairs what it can (below). Then every shot is timed from its bubbles (below) and the film is drawn in code (`tools/silhouette_board.py`: every place built from the library; `tools/silhouette_bubbles.py`: the bubbles), with the music and a still of every scene: a long story wide (1920x1080) with its thumbnail; a Short upright (1080x1920) at 2-3 minutes, never 3:00 or more (refused before it's drawn), with no thumbnail. | `agents/storyboard.py`, `agents/animator.py`, `tools/silhouette_board.py`, `tools/silhouette_bubbles.py`, `tools/story_film.py`, `tools/silhouette_render.py`, `tools/thumbnail.py` |
-| 4 Reviewer | Size and length by its form (a long story 1920x1080 and 3-4 minutes; a Short 1080x1920, 2-3 minutes and under 3:00), loudness, silence; the bubbles measured (at least 12, each on screen its reading time, none past the end); a story made before the plan with its short version: that too. One Gemini look at up to 24 frames: (nearly) every scene against what its shot should show and the closing line, against your look, the bubbles (one over a face, cut off or pointing at the wrong person) and the habit shown big in his fall. "Unsuitable" means sexual, gory or a child (a story's fire, an ambulance, a glass of wine, or desire's symbols, hearts and lips and a censored phone screen, are fine). A picture problem goes back to Agent 3, who draws that scene again with a change (a lighter light, him alone, a closer framing, a calmer camera); a problem only the short version has is fixed in it alone; after 2 rounds the story is made again, and from the third time Agent 2 writes it again. Recurring picture problems become lessons for the storyboard. | `agents/reviewer.py` |
-| 5 Publisher | Each video into its slot: a long story as Film & Animation (the storyboard's description, chapters, "Animated in code, frame by frame: no AI pictures, no AI voice", the music's credit) with its thumbnail; a Short with #shorts, no chapters and no thumbnail, and its Reel on Instagram at the same minute (Instagram can't schedule: the Reels workflow posts it within about an hour). | `agents/publisher.py` |
-| 6 Analyst | Daily numbers; long videos ranked by watch time; weekly lessons for the other five. A silent film's "voice" group is "none: told in bubbles", so the narrated films and the silent ones can be compared. | `agents/analyst.py` |
+| 1 Theme | Writes the story's **concept** with Gemini, shaped like your example (`prompts/concept_example.txt.enc`: its shape, never its content), from the channel's themes or a stronger struggle, anywhere in the drawn world. Never close to a recent one or your example. Your own brief from the Themes page goes first, word for word. | `agents/theme.py` |
+| 2 Story | **The script:** your prompt is the whole system prompt; the message is its own INPUT fields (PREMISE: the concept or your brief word for word; RUNTIME and ASPECT by form; PROTAGONIST; AVOID: recent titles, premises and names), with what the film can show and the Reviewer's lessons under them. `check_script` holds what code can check of your section 15 (nine phases in order, VISUAL/SOUND/FEEL in every shot, 8 s at most a shot, lines of 12 words (the Shadow's 10), the power moving only by your rules, the four Shadow moments, the Fall, Domino Day, Reverse Domino, three twin pairs, your Hard Lines; a high-school hero never with alcohol, smoking, drugs, betting or anything sexual); problems go back with the draft, 3 tries. `moments_of` makes its shots the film's, word for word. | `agents/story.py` |
+| 3 Visuals | **The storyboard** (one Gemini call, up to 3): a picture for every script shot from the drawn world's places and actions, the Shadow's form in each, object close-ups with the script's own numbers, the people's looks, the nine chapters, the thumbnail's words, how the Shadow ends, the description. Code gives twin shots the same place and framing. Nothing new is made; what a shot needed that isn't drawn is listed. | `agents/visuals.py`, `agents/storyboard.py` |
+| 4 Animator | Times every shot from its bubbles (The Look, fights and the denial on their own clocks) and draws it in code, with its sounds, its music and a still of every scene: a long story wide (1920x1080, 3-5 minutes) with its thumbnail; a Short upright (1080x1920, 45-90 s). | `agents/animator.py`, `tools/story_film.py`, `tools/onehabit_render.py`, `tools/onehabit_thumb.py` |
+| 5 Reviewer | Size, length, loudness; the bubbles measured; one Gemini look at up to 24 frames (every new place, The Look, the Last Whisper, every fight, the last picture) against what each should show and your character's description (a bubble misplaced, the shadow anywhere but behind him or in a mirror, anyone fighting it, anything unsuitable). Quiet stretches are the film's own (the music's silences are on purpose). A picture problem goes back to be drawn again with a change; after 2 rounds the story is made again; from the third time Agent 2 writes it again. | `agents/reviewer.py` |
+| 6 Publisher | Each video into its slot: a long story as Film & Animation (the storyboard's description, chapters, "Animated in code, frame by frame: no AI pictures, no AI voice") with its thumbnail; a Short with #shorts, no chapters and no thumbnail, and its Reel on Instagram at the same minute (Instagram can't schedule: the Reels workflow posts it within about an hour). | `agents/publisher.py` |
+| 7 Analyst | Daily numbers; long videos ranked by watch time; weekly lessons for the other five. A silent film's "voice" group is "none: told in bubbles", so the narrated films and the silent ones can be compared. | `agents/analyst.py` |
 
 The autopilot's run (`python tools/jobs.py morning`) writes, storyboards, makes and uploads the next story
-(`jobs.make_story`: brief, story and moments, storyboard). The dashboard's "Make the 21:00 video now" does the same at
+(`jobs.make_story`: brief, script, storyboard). The dashboard's "Make the 21:00 video now" does the same at
 once, for the next open slot (with a story of its form). A story written before 2026-11-19 (for the narrator) gets its moments and a new storyboard first, when its film is
 made (`animator.animate`).
 
@@ -67,95 +108,89 @@ On this computer: `python tools/jobs.py prepare` writes and storyboards a story;
 --newest` makes and reviews it without uploading. Start the dashboard with `python app.py` (http://localhost:8000): it
 never runs work on old code and restarts itself with new code when idle.
 
-## The library (drawn in code)
-- Your look text, word for word: `prompts/look_silhouette.txt.enc`. The reference GIF stays in `.tmp/reference/` and
-  never goes into git (the repo is public).
-- The words Gemini designs with: `tools/silhouette_words.py` (plain data). The places: `tools/silhouette_scene.py`
-  (a room, a hall, a corridor, a city street, a street of houses, a bridge, nature: hills, mountains, sea, field,
-  forest, lake; inside a car, a bus or a train with the world sliding past), laid out from their things
-  (`tools/silhouette_props.py`, each with the spots where people stand, sit or lie by it); what people do
-  (`tools/silhouette_actions.py`, a hug, a handshake and an argument for two); effects (`tools/silhouette_fx.py`).
-  People are made from the look's parts (`silhouette.look_from`); he is always the teal-hoodie man.
-- **The habit, shown big (2026-11-19):** exaggerated eyes (hearts, dollar signs, spirals, droopy, furious, side-eye,
-  smug, sobbing, terrified, on fire: `silhouette.Eyes`), 18 marks round a head (steam, a throbbing vein, sweat, drool,
-  Zzz, hearts, $, a rain cloud, flies, dizzy stars, a jolt, trembling, "?", "!", sparkles, auras, notification dots:
-  `tools/silhouette_marks.py`), 31 exaggerated actions (`tools/silhouette_habits.py`), 17 things that overdo a place
-  (a tower of dishes, pizza boxes, a calendar of red X's, stacks of money...), 7 effects (the room flushing red, a pink
-  phone glow, a sickly green tint, time racing by, the camera shaking, tunnel vision, notifications; the colours
-  draining was dropped on 2026-11-24 because you saw the pictures go grey instead of their real colours, creeping
-  shadows on 2026-11-21), a phone seen face-on with 8 screens, and 66 small pictures for the bubbles (`tools/silhouette_icons.py`).
-  **None of them belongs to a topic** (your words, 2026-11-19: lust, anger and laziness were examples, never the
-  system's centre): the storyboard names the story's own habit and picks what fits; `silhouette_words.IDEAS` only
-  offers ideas for some topics, and a topic outside the list works the same way. Desire stays symbolic: hearts, lips,
-  heart eyes, a censored phone screen ("18+" over pink squares); never a body, and never in a thumbnail.
-- **The bubbles** (`tools/silhouette_bubbles.py`): a cream fill (#F4EDE2), the thin coral rim, plum letters in Rubik;
-  42 px letters in the film, 56 px in the upright short version; at most 12 words and 3 rows. Each sits above its
-  speaker's head on the side with room, inside the picture and the letterbox bars, off every face, with its tail to the
-  speaker; it pops in and fades out, and follows the head.
-- Where an action happens: `silhouette_board.where` puts each person on the right spot of the thing the storyboard
-  names (the bed to sleep in, its edge to sit on, the desk's chair, the stove) and two people at one thing on its two
-  places. A wide shot slides along a big room to keep the people in it.
-- **Framing is measured before a shot is drawn** (`silhouette_board.frame_problems`, since 2026-11-19, after films
-  #5-#7 cut off heads, arms and the things in use): every head (with its hair and marks) inside the picture and out of
-  the bars, no two heads overlapping, the thing in use in view. A close or medium shot that can't keep them is widened
-  (`_fit`); one still failing falls back to a wide shot.
-- The catalog of everything: `python tools/silhouette_catalog.py` (into `.tmp/library/index.html`, a few minutes; its
-  "Marks" and "Ideas" sections show the habit pieces). A story's storyboard as stills:
-  `python tools/silhouette_board.py story.json --out .tmp/storyboard`.
-- Every place is built from the library. The 12 ready-made sets of the first look (desk_room, bedroom, kitchen,
-  hallway, street, hospital, office, cafe, rooftop, park, bright_office, new_flat) aren't offered to the storyboard
-  any more (your call, 2026-11-17: story #6, storyboarded by Flash-Lite while the bigger models were busy, was drawn
-  entirely in them and looked like the old films). An answer that still names one gets that place built from the
-  library instead (`storyboard.SET_PLACES`); their code stays only to draw stories made before.
-- What a story needs that the library lacks: the nearest thing is drawn, and it's listed (the Studio's "Missing
-  pieces", most wanted first). That list is what's added to the library next.
-- Thumbnail (`tools/thumbnail.py`, from the style test): him big on the left in the chosen moment, outlined like a
-  sticker with the coral rim and his mood's marks, the story's own place dimmed behind him, the white lead-in over the
-  big yellow punch with a dry-brush underline, and a red arrow from the words to him. You can change both lines and
-  the scene in the Studio.
+## The look and its engine (drawn in code, from your test clips)
+- Your character's design and movement, word for word: `prompts/look_onehabit.txt.enc`.
+- **The words everything is written in:** `tools/onehabit_words.py` (plain data): the clips' seven places and the
+  menu's (home and its vices, school and town, work and business, training, the new life: 50 in all) with their
+  lights and spots, 117 actions (where, who, how long each needs), the object close-ups, the eyes and marks, the
+  Shadow's roles and forms, what it never says, the bubbles' rules, the own clocks of his denial, The Look and a fight.
+  The dashboard's Visuals page lists it all.
+- **Drawn by:** `onehabit_rig.py` (the character), `onehabit_fx.py`, `onehabit_places.py` (the clips' places),
+  `onehabit_sets.py` (walls, windows, furniture the places share), `onehabit_world.py`, `onehabit_town.py` and
+  `onehabit_work.py` (the menu's places), `onehabit_actions.py` (desk, bed, walking, running), `onehabit_moves.py` (the
+  menu's actions), `onehabit_people.py` (people together), `onehabit_fight.py` (two people fighting: the bully swings
+  first, he ends it and stops), `onehabit_objects.py` and `onehabit_closeups.py` (things and their close-ups),
+  `onehabit_shadow.py` (the Shadow's power, The Look, its endings, the mirror), `onehabit_film.py` (camera, bubbles,
+  time stamps, slow motion, the rewind, a frame), `onehabit_board.py` (a storyboard's shot as a plan),
+  `onehabit_render.py` (the film in parallel, its music), `onehabit_sound.py`, `onehabit_thumb.py`.
+- **Not in the films:** young children, weapons, blood, anything sexual shown (an adult's sexual vice is implied only,
+  never named), the Shadow anywhere but at his shoulder or in a mirror. A scene set somewhere not drawn is told in the
+  nearest place, and the gap is listed.
+- Upright, people stand closer and are framed together. A walk is watched, not followed, except one across the whole picture:
+  the camera goes with him. He walks out only once his words are read.
+- His streak on the wall stays gone once he's given in, comes back with his tries, and is whole after his denial.
+- Films and Reels of the silhouette stories still draw as they were (`story["look"]` picks the renderer).
 
 ## The storyboard's checks (agents/storyboard.py `check`)
-- Every moment has its one shot, in order, with its bubbles; every stage has shots and none goes back. (Code's
-  repair: a moment's second shot loses it; a moment without one gets a copy of the shot before it.)
-- Whoever has a bubble is in the shot (code puts them in, standing, when the answer left them out); the moments'
-  people are all in the cast, by their ids.
-- **The habit shown big:** at least 6 shots of his fall (the hook, the incident, the collapse, rock bottom) with
-  exaggerated eyes, marks, a habit action, thing or effect, or a phone screen; a virtue story 4 before his realization
-  and 2 after it (the virtue). When the answer still falls short after its tries, code exaggerates what the shots
-  already show (sad eyes become sobbing with a rain cloud, angry ones furious with steam, tired ones droopy with Zzz...)
-  or reuses the story's own choices. A piece isn't used two stories in a row when there are others.
-- Places 6-14 (fewer than 5 goes back); no place holds more than about a third of the shots (45% goes back); each
-  is a kind the library has, with its things (an alias or a misspelling is fixed; anything else is listed missing).
-- Every action has somewhere to happen in its place (typing needs a desk, cooking a stove): else it goes back.
-- People: adults only (a hard rule: the storyboard is refused), never teal (his colour), the hero never in the cast;
-  a hug, a handshake or an argument names the other one.
-- A detail shot names a thing of its place; at most 4 labels; 2-8 quiet shots; the realization in rock bottom or the
-  first of the transformation; six chapter names; the thumbnail's words (white 1-4, yellow 1-3); a description.
-- Different from the recent stories: a place too like a recent one (the same kind and things) gets other colours and
-  its things the other way round.
-- Nothing explicit, no gore, weapons or self-harm, no brands, in anything it says, the bubbles included (a hard rule).
+- One picture for every script shot, in order; a missing one goes back, and code fills it meanwhile.
+- Every action is one its place can hold, and everyone has a spot; nobody is ever with him in bed. A wrong one goes back
+  with what that place can hold; meanwhile the nearest one is drawn. (2026-12-09: a run is drawn in a town street too, and
+  gaming sitting on his bed.)
+- The Shadow's form fits its role (`onehabit_words.FORMS_OF`); The Look is always the same shot, drawn by code in its dark
+  room; its ending fits its place (the mirror only when he's at the mirror; sunlight never at night).
+- An object shot is a close-up with the script's own words and numbers (a phone's screen, a clock, tally marks...).
+- Twin shots get the same place and framing; a fight stands at its place's first standing spot.
+- Whoever has a bubble is in the picture; everyone in the shot is drawn; a high-school story's school never shows
+  smoking, vaping or drinking; no two people in one colour.
+- Places a few per phase, none with over half the shots; never the same picture more than twice running (six in the
+  results and the new life); in the results, the payoff and the new life nothing is cracked or a mess any more.
 
 ## The timing (tools/story_film.py `timeline`)
-- **The reading rule** (`silhouette_words.read_seconds`): 1 second to find a bubble, then 2.5 words a second; at least
+- **The reading rule** (`onehabit_words.read_seconds`): 1 second to find a bubble, then 2.5 words a second; at least
   2.5 seconds (12 words: 5.8 s). A picture alone 2.5 s; with words, 1 s more. Slower than subtitles on purpose: the
   viewer also looks at the picture.
-- **A conversation:** each bubble comes when the one before it has been read; the earlier one stays, dimmed, until its
-  reply is read, so at most two are on screen.
+- **One bubble at a time:** each comes when the one before it has been read (and gone), and only once what he does allows it
+  (he has woken, slammed the desk, walked in: `onehabit_words.LEADS`).
+- **Own clocks** (`onehabit_words.own_clock`): his denial (`standoff_times`), The Look (`look_times`: everything stops
+  at 1.9 s, he turns, its eyes falter) and a fight (`fight_times`: the other one's words first, the hits that stop it for a
+  moment, slow motion before the last blow, his words once it's over) each wait while their bubbles are read.
 - A shot with bubbles lasts 0.5 s before the first, the bubbles, and 0.8 s after the last is read. **No title in the
   picture** (your choice, 2026-11-20): the film begins straight with the story, its first bubble 1 s after the picture
-  fades in (`story_film.OPENING`). The last shot shows the closing line after its bubbles, held its reading time and
-  2.5 s more.
-- The film is kept inside `series.minutes` (3-4) by the shots without bubbles, each 2.5-8 s.
+  fades in (`story_film.OPENING`). A story of your script writer's ends on its final picture; an older one's last shot
+  shows the closing line after its bubbles, held its reading time and 2.5 s more.
+- A time stamp ("DAY 1", "8 MONTHS LATER") at most once a phase, in a corner. Only a flash-forward cold open (the Shadow
+  at 2 or less: his new life) runs back with a rewind at its end; at his rock bottom there's nothing to jump back from.
+- The film is kept inside `series.minutes` (3-5; a Short 45-90 s) by the shots without bubbles.
 
-## The sound
-- Music: one of the full-length tracks in `assets/music/full/` (credited in the description), **low from the first
-  second** (-9 dB), lifting over 6 s at his realization, then swelling to the end. Nothing to leave room for: the
-  pictures and the bubbles need its mood.
-- A soft, round pop as each bubble comes (never a click).
-- Beds by kind of place (a room's quiet, a street at night, birds by day in nature, crickets at dusk, a crowd in a hall
-  with an audience), rain, steps for walking, typing, running, knocking, a page, the lamp's switch, the phone, a heart
-  monitor's beeps.
-- Loudness: -17 LUFS (`film_sound.LUFS_TARGET`, a calm wordless film); the Reviewer measures it.
+## The hook (your choice of 2026-12-09, "The Shadow first")
+Why: the first test Short opened weakly. It faded in from black (0.6 s of nothing), its first line came at 0.7 s, then one
+still picture held 5.6 s and "rewound" into itself; the Shadow, the channel's own character, came only at 10 s. The first
+second decides whether a thumb stops.
+- **What it is:** every film opens on the hook. Frame 1 is the dark: only the Shadow's red eyes at his shoulder (its rim
+  faint), its reversed inhale and hum, its line in its black bubble at 0.2 s (`onehabit_words.HOOK_WORDS_AT`). At 1.3 s
+  (`HOOK_LIGHT`, as the inhale peaks) the light snaps on with a flicker, a hit (`lights`), the room's sounds and the music
+  (in at once, past a track's quiet lead-in); the camera jumps closer and shakes. At his own line it cuts in closer.
+- **The writer** (`agents/story.py` `message`, `_check_hook`): the cold open's first shot has the Shadow, and its line comes
+  first, 6 words at most; the cold open is at his rock bottom (power 9-10), never a flash-forward. That shot's part is
+  `hook`; the First Appearance stays in the Pit, out of a reflection, as the sealed prompt has it.
+- **The storyboard** marks it (`hook`, framed close, still); the film draws the dark (`onehabit_film._hook_dark`: darkness,
+  never grey), the punch and the cut-in; no fade from black before it (`onehabit_render.jobs_for`). Its still, the Reel's
+  cover (2.0 s) and the Reviewer's first frame are all taken after its light.
+
+## The sound (your choices: on-screen sounds, 2026-12-01; music in parts, 2026-12-02)
+- What happens on screen, at its moment, left or right where it happens (`tools/onehabit_sound.py`): CC0 recordings
+  (`assets/sfx/sfx.yaml` lists their makers; 35 added 2026-12-02 to 12-09 for the menu: punches, lockers, laughs, a crowd
+  cheering, the shower, eating and drinking, a can, a lighter, weights, coins, an engine...), and made in code: the
+  bubbles' pop, the Shadow's whisper and arrival (a reversed inhale over a low hum), its cracking and endings, The Look's
+  ringing silence, the cold open's rewind.
+- **Music** (`onehabit_render.music_of`, a story of your script writer's only): dark from the start until The Look's
+  freeze; silence through the decision; dark again in the struggle (the same track going on); driving through the grind,
+  the results and the payoff; gone from the slow motion to a fight's last blow; warm in the new life. Three tracks by
+  Kevin MacLeod (CC BY 4.0, `assets/music/tracks.yaml`; the dark and driving ones in `assets/music/parts`), chosen by
+  the title, each credited in the description.
+- Loudness: -17 LUFS, measured by the Reviewer. The true peak is measured in the finished sound and held under -1.5 dB (the
+  alarm came out of the AAC at +1.8 dB; `onehabit_sound.master` encodes again, limited lower, until it fits). Measured
+  2026-12-09 on both test scripts: -17.0 and -17.1 LUFS, peaks -1.9 and -2.2 dB, the music fully gone in its silences.
 
 ## What gets made when: the line of turns (since 2026-11-24)
 - Every video is made for a turn. The turns in posting order (`jobs.line`; the Studio's "The line" and the Schedule
@@ -167,12 +202,11 @@ never runs work on old code and restarts itself with new code when idle.
 - A written story no turn in view needs waits in the Studio's "Later" tab for the next turn of its form.
 
 ## The Shorts (since 2026-11-23)
-- A Short is a story of its own: its own brief, script (your prompt; the facts under the brief ask for 280-340 words, a
-  2-3 minute short film), moments (18-28, at least 12 bubbles, 70-115 s of reading) and storyboard (4-9 places, the
-  habit big in at least 4 shots of his fall; it's told the film is upright).
-- Timed to 2-3 minutes (`story_film.short_bounds`: its quiet shots fitted to end by 2:52); one that would run 2:58 or
-  more is refused before anything is drawn (YouTube takes 3:00 or more as an ordinary video, not a Short).
-- Drawn upright (1080x1920), beginning straight with the story, the closing line at its end. No thumbnail; the Reel's
+- A Short is a story of your script writer's of its own: its own brief, script (RUNTIME: SHORT, 45-90 seconds, ASPECT
+  9:16: your prompt's own scale of scenes and shots) and storyboard (it's told the film is upright).
+- Timed to 45-90 s (`story_film.short_bounds`); one whose bubbles would take it more than 15 s past that is refused before
+  anything is drawn, and one at 3:00 or more never (YouTube takes it as an ordinary video, not a Short).
+- Drawn upright (1080x1920), beginning straight with the story, ending on its final picture. No thumbnail; the Reel's
   cover is 2 s in.
 - A Short over a minute that gets a Content ID claim is blocked by YouTube; the music is Kevin MacLeod's (not
   registered for claims), so it should be rare.
@@ -214,56 +248,15 @@ never runs work on old code and restarts itself with new code when idle.
   The storyboard writes the words to fit: lead 1-3 words (18 letters at most), punch 1-3 words (16 at most). A longer
   line is drawn smaller, never laid out differently.
 
-## Agent 3, Visuals: the pictures for each script (since 2026-11-24, your plan)
-- **The agents:**
-  1. Theme
-  2. Story (your script writer, and the bubbles)
-  3. **Visuals**
-  4. Animator
-  5. Reviewer
-  6. Publisher
-  7. Analyst
-- **Where it sits:** `jobs.make_story` hands each written script to `agents/visuals.py`.
-- **Step 1, the storyboard** (`agents/storyboard.py`, unchanged): places, people, a shot for every moment, the habit, the
-  thumbnail. Everything the library has is reused.
-- **Step 2, what the library lacks.** At most 3 new visuals a story (`MOST_NEW`), always as silhouettes (your rule):
-  - **Which wishes:**
-    - a thing the storyboard listed missing (`"glue (wanted in shop_front)"`);
-    - a picture a bubble wished for. The bubble step may now say `wish` when no picture fits; it still picks the
-      closest.
-  - **The design:** Gemini designs it as a recipe (`tools/visual_recipes.py`): data, never code. It can only be solid
-    shapes (box, shape, bar, circle, oval) in the silhouette tones the library's things are drawn in. Paper or a
-    screen's glow only for a small part. No text, outline or gradient option exists.
-  - **A thing** stands on a table or shelf (small), on the floor by the wall (floor_small) or hangs on the wall. Never
-    furniture: that would move where people stand.
-  - **A picture** is a dark pictogram with at most one accent colour.
-  - **The checks:**
-    - code checks the recipe;
-    - code checks its drawing: mostly dark, solid, not a line drawing (a 2-px shrink must leave its middle);
-    - Gemini looks at it beside three of the library's own silhouettes: the same style, and clearly what it should
-      be.
-  - **If it fails:** one redesign with what was wrong. If it still fails, the closest is used, as before.
-  - **Cost:** 2-4 free Gemini calls a new visual. While Gemini is down none is made, and the story never waits.
-- **Step 3, the library grows.** Accepted ones are saved in the database's `visuals` table, created by itself like the
-  other tables.
-  - Every later story's storyboard is offered them (`visuals.library()` before the storyboard).
-  - Each story keeps its own copies (`story["visuals"]`). Planning, drawing processes (`jobs_for` carries them), stills
-    and the thumbnail register them first, so a film always draws the same.
-  - The Studio's "Visuals" panel shows them with previews; Remove takes one out for later stories.
-- **Not made:** actions (the rig's code) and furniture. The closest is drawn, and they stay listed in
-  `story["missing"]`, the Studio's "Still missing".
-- **Measured 2026-11-24:**
-  - 30 of the library's 47 small and wall things are light by nature (paper, screens, money, flowers, clocks), and 47
-    of its 81 bubble pictures are coloured icons. The silhouette rule is for the new ones.
-  - A new picture is compared with silhouette things when few library pictures are dark.
-- **Lessons:** the Reviewer's picture lessons (too dark, hard to read, mismatch) go to Visuals. Its storyboard reads
-  them.
-- **Its suite:** `visuals_suite.py` (offline: a throwaway database, Gemini faked).
+## Agent 3, Visuals (since 2026-12-01: the storyboard only)
+`jobs.make_story` hands each written script to `agents/visuals.py`, which designs its storyboard. It makes nothing new any
+more (your words: "nothing less, nothing more"). The silhouettes it made before stay in the database for the films drawn
+with them (`tools/visual_recipes.py`).
 
 ## Free limits (7 videos every 4 nights: about 1.75 stories a day)
 | | Per story | Free a day |
 |---|---|---|
-| Gemini text | brief 1, story 1-3, moments 1-3, storyboard 1-3, look 1 | the careful models' share is small (see below): on a busy day a lighter model writes |
+| Gemini text | brief 1, script 1-3, storyboard 1-3, look 1 (since 2026-12-02 no moments call: code takes the script's shots) | the careful models' share is small (see below): on a busy day a lighter model writes |
 | Gemini voice | none (no narrator since 2026-11-19) | |
 | Drawing | none: everything is drawn in code | |
 | YouTube uploads | 1 (a Short, or a long story) | ~10 per 24 h |
@@ -297,16 +290,51 @@ blobs, hair as loose discs, his head grey under a lamp and giant tree blobs over
 framing reliably: the framing is now measured in code before a shot is drawn (above), and the hair, the hug, the
 clasped hands, the bowed and lying poses, the lamp's cone and the trees were redrawn.
 
+Learned 2026-12-02: an offline suite wrote real stories by accident. Its stand-in story was of the old look, so the
+autopilot found none to post and asked Gemini for a new one. Every suite now drops the Gemini key before it starts. The
+storyboard that came out showed two gaps, both closed: the shadow could belittle him ("You aren't smart enough."), and a
+long story could be written too short (2:41; the moments are now held to the film's minutes).
+
+Learned 2026-12-02, from the first rendered films: still sheets miss what only happens in a film. A thought was read with him
+already out of the picture, a whisper sat on his spiral, a bubble on a bun and on raised dumbbells, the closing line on his
+head. Bubbles now keep clear of all of these (`onehabit_film.in_the_way`) wherever he is while they're up, and the closing
+line goes over everyone's heads or beside them (`onehabit_render.closing_place`). Use the project's Python (`.venv`): the
+system one has no OpenCV.
+
+Learned 2026-12-09, from the storyboards of the two hand-written test scripts (offline, no Gemini): the check caught every
+action a place can't hold and drew the nearest; two were real gaps and are drawn now (a run down a town street, gaming on
+his bed's edge). A sheet showed a towel rail behind his head reading as a hat (moved down), the Shadow ahead of him on a
+run (it trails him now), and a mirror ending where he wasn't at the mirror (ash instead). Check a new place or action on a
+sheet of every shot, wide and upright, before trusting it.
+
+Learned 2026-12-09, from the first real scripts (one long, one Short; 5 requests, all answered by gemini-3.6-flash right
+after 13:30 IST, when the stronger models' allowance renews):
+- **Length:** the long one ran 5:09. Its shots' own seconds already added up to 5:31. "Fewer lines or shots" got the same
+  length back twice, so the complaint now says how many seconds and about how many quiet shots to cut.
+- **Refusals:** the Short has no SHADOW SCORE shots, so it had no refusal at all, and a SHADOW SCORE straight after THE FALL
+  counted as one. A refusal is now also THE RISE, a TRIGGER GAUNTLET, or his answer to the Shadow's words. Each one breaks
+  off 0.5-2 of its power. After The Look, a scene never starts stronger than the last one ended (only THE FALL raises it).
+- **Missing phases:** the Short left the Shadow out of the Results and the Payoff (allowed in a Short, as a note). Code
+  puts it at his shoulder there, small and silent.
+- **Names:** both used the name "Elena": AVOID now names a recent story's people, not only its hero.
+- **Places:** shots often happen somewhere other than their scene's heading. The storyboard places each shot by what it
+  shows, never by the heading.
+- **Schema too big:** with the whole menu, Gemini refused the storyboard's answer schema before answering ("400 ... too
+  much branching for serving", every model). A list over 12 values (actions, places, objects, things, colours, eyes) is
+  now a plain name from the menu in the prompt, checked by code as before (storyboard.ENUM_MOST; the board suite checks
+  it). The offline suites can't see this. After changing a schema, test it with one tiny Flash-Lite request (its free
+  allowance is much bigger).
+
 ## When something fails
-- Every Gemini model busy (overloaded, the minute's quota, timing out): the writer, the moments, the storyboard, the
-  short version and the Reviewer's look wait 1 minute and ask again, then 2 (`llm.generate_json(patient=True)`); all
-  of them out of the day's quota: the run waits (`jobs._must_wait`). The moments and the storyboard first wait up to
-  6 minutes for the stronger models (above).
-- The moments or the storyboard keep a problem after 3 tries: code's repairs are kept and the story goes on, unless
-  it breaks a hard rule (adults only, nothing explicit, no gore): then another brief is written (3 tries).
+- Every Gemini model busy (overloaded, the minute's quota, timing out): the writer, the storyboard and the Reviewer's
+  look wait 1 minute and ask again, then 2 (`llm.generate_json(patient=True)`); all of them out of the day's quota: the
+  run waits (`jobs._must_wait`). The storyboard first waits up to 6 minutes for the stronger models (above).
+- The script or the storyboard keep a problem after 3 tries: code's repairs are kept and the story goes on, unless it
+  breaks a hard rule (your Hard Lines, nothing explicit, no gore, a high-school hero's rules): then another brief is
+  written (3 tries).
 - The Reviewer turns it down after 2 rounds: it's made again by itself; from the third time Agent 2 writes it again.
-- A Short whose bubbles would take it to 3:00 or more is refused before it's drawn: its making fails and the slot
-  takes another story (rare: its moments are held to 70-115 s of reading).
+- A Short whose bubbles would take it more than 15 s past 90 s is refused before it's drawn: its making fails and the slot
+  takes another story.
 - **Gemini down** (no model could answer: overloaded, 503/504, or out of its free requests, 429; the dashboard says
   "Waiting for Gemini"): not the story's fault (`llm.down`). The brief is kept and written first at the next try
   (`jobs.keep_brief`: no new brief is asked for while Gemini is down), a finished story goes back to the queue with no
@@ -318,9 +346,9 @@ clasped hands, the bowed and lying poses, the lamp's cone and the trees were red
 
 ## Known weak spots (2026-11-19)
 - On this laptop on battery, Windows throttles drawing hard: plug it in before making a film here.
-- The library can't show everything: the nearest thing stands in and the gap is listed.
-- People are drawn side-on only (a mirror shows him facing back); faces are eyes only, so poses, props, the marks and
-  the bubbles carry the acting.
+- The films happen in the drawn world's 50 places: a script's other places are told in the nearest, and the gap
+  is listed. A run is drawn on the spot over a still street or track (the background doesn't scroll).
+- Faces are eyes only, so poses, the marks and the bubbles carry the acting.
 
 ## Going back to the narrator
 The narrator's code stays (`tools/narrator.py`, `tools/narration.py`, `tools/voiceprint.py`, his sample in
