@@ -6,3 +6,13 @@ credentials.json
 token.json
 __pycache__
 *.pyc
+motion
+references
+prompts
+assets
+workflows
+archive
+tests
+tools/make
+requirements-make.txt
+requirements-post.txt

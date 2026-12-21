@@ -1,20 +1,15 @@
 """
 The web app: the dashboard (dashboard/) at /, behind its sign-in page (/login) when it has a username and
-password (always on Vercel), and the public About and Privacy pages Google
-requires (pages/) at /about and /privacy. It can run on Vercel to show the dashboard; the stories
-themselves are made by the morning run on GitHub Actions (.github/workflows/morning.yml), because
-one film needs more time and memory than a Vercel function has.
+password (always on Vercel), and the public About and Privacy pages Google requires (pages/) at /about and
+/privacy. It shows and steers; it makes and posts nothing by itself: Claude makes the Shorts
+(workflows/weekly_shorts.md) and GitHub Actions posts them (.github/workflows/post.yml).
 
 Run it on your computer:
     .venv/Scripts/python app.py
-then open http://localhost:8000. Started this way it restarts itself, once nothing is running, whenever the software
-on this computer changes (a new version must never run on old code: on 2026-11-16 a dashboard started before an update
-crashed making a story, then uploaded a story of the dropped look). While it runs with the database on this computer,
-it also runs the morning run itself (dashboard/api.py), so the channel posts without GitHub too.
+then open http://localhost:8000. On Vercel it's the same page, for your phone.
 
-/api/health needs `Authorization: Bearer <CRON_SECRET>` (any request without it gets a 401) and
-checks the deployment has its config, the look's fonts, the music, the keys and a working ffmpeg (the dashboard alone,
-on Vercel, has none).
+/api/health needs `Authorization: Bearer <CRON_SECRET>` (any request without it gets a 401) and says whether
+the deployment has its settings file and its keys (never the keys themselves).
 
 Every answer carries SECURITY_HEADERS: no other site may show these pages in a frame (one could
 otherwise lay its own page over the dashboard's buttons and have you press them), the page may load
@@ -25,10 +20,7 @@ text is shown without secrets (common.redact).
 """
 
 import hmac
-import os
-import subprocess
 import sys
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psycopg
@@ -42,9 +34,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
 
 import db  # noqa: E402
-import media  # noqa: E402
-from common import ASSETS_DIR, ON_VERCEL, env, is_true, load_config, redact  # noqa: E402
-from dashboard.api import router as dashboard, sign_in, start_autopilot_loop  # noqa: E402
+from common import ON_VERCEL, env, is_true, load_config, redact  # noqa: E402
+from dashboard.api import router as dashboard, sign_in  # noqa: E402
 from pages.routes import router as public_pages  # noqa: E402
 
 SECURITY_HEADERS = {
@@ -102,14 +93,7 @@ class OneConnection:
             await self.inner(scope, receive, send)
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    if not ON_VERCEL:
-        start_autopilot_loop()
-    yield
-
-
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SecurityHeaders)
 app.add_middleware(OneConnection)
 app.include_router(public_pages)
@@ -141,35 +125,20 @@ def _check_secret(authorization: str | None) -> None:
 @app.get("/api/health")
 def health(authorization: str | None = Header(default=None)):
     _check_secret(authorization)
-    try:
-        ffmpeg = subprocess.run([media.ffmpeg_exe(), "-version"], capture_output=True, text=True, timeout=30)
-        found = ffmpeg.stdout.splitlines()[0] if ffmpeg.returncode == 0 else ffmpeg.stderr[-300:]
-    except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as e:  # (the dashboard alone has none)
-        found = f"none here ({type(e).__name__})"
     return {
-        "config": bool(load_config().get("series")),
-        "fonts": all((ASSETS_DIR / "fonts" / f).exists() for f in ("Oswald[wght].ttf", "Rubik[wght].ttf")),
-        "look": (ROOT / "prompts" / "look_onehabit.txt.enc").exists(),
-        "music_tracks": len(media.music_tracks()),
-        "ffmpeg": found,
-        "keys": {k: bool(env(k)) for k in ("GEMINI_API_KEY", "PROMPTS_KEY", "YOUTUBE_REFRESH_TOKEN", "DATABASE_URL",
-                                           "TELEGRAM_BOT_TOKEN")},
+        "config": bool(load_config().get("channel")),
+        "keys": {k: bool(env(k)) for k in ("DATABASE_URL", "YOUTUBE_REFRESH_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "TELEGRAM_BOT_TOKEN")},
         "paused": is_true("PAUSED"),
     }
 
 
-RESTART = 3  # the exit code the dashboard leaves with when the software on this computer changed (dashboard/api.py)
+def main() -> None:
+    """The dashboard on this computer, at http://localhost:8000. It loads new code by itself when a file changes."""
+    import uvicorn
 
-
-def main() -> int:
-    """The dashboard on this computer, at http://localhost:8000: started again whenever it leaves to load new code."""
-    while True:
-        done = subprocess.run([sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", "8000"],
-                              cwd=ROOT, env={**os.environ, "DASHBOARD_RESTARTS": "1"})
-        if done.returncode != RESTART:
-            return done.returncode
-        print("The software changed: the dashboard starts again with it", flush=True)
+    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True, app_dir=str(ROOT),
+                reload_dirs=[str(ROOT / name) for name in ("dashboard", "tools", "pages")])
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

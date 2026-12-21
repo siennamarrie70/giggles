@@ -1,0 +1,16 @@
+# Making the Shorts, on this computer: the dashboard's packages, and the voice, the checks and the sign-in pages.
+-r requirements.txt
+ctranslate2==4.8.2
+faster-whisper==1.2.1
+filelock==4.3.0  # (comes with faster-whisper; 4.2.x and older have known security flaws: 30 advisories of 2026-12-04)
+google-auth-oauthlib==1.5.0
+google-genai==2.33.0
+imageio-ffmpeg==0.6.0
+lxml_html_clean==0.4.8  # (comes with trafilatura; 0.4.5 has GHSA-5gvf-7wqf-r4cv and GHSA-vfhw-gfwp-vxfj)
+numpy==2.5.4
+oauthlib==4.0.1  # (comes with google-auth-oauthlib; 4.0.0 has GHSA-3jp2-3mrg-2vxc)
+onnxruntime==1.31.0
+opencv-python-headless==4.14.0.94
+Pillow==13.0.0
+pyasn1==0.6.5  # (comes with google-auth; 0.6.4 has four denial-of-service flaws, GHSA-2qm8-x737-gmw5 and others)
+trafilatura==2.3.1

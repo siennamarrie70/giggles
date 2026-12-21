@@ -1,0 +1,932 @@
+{
+ "brief": {
+  "family": "space",
+  "question": "What if Earth stopped spinning for just one second?",
+  "change": "Earth's rotation completely stops for exactly one second, then instantly resumes its normal speed.",
+  "world_now": "Earth rotates on its axis at roughly 1,000 miles per hour at the equator, completing one full spin every 24 hours.",
+  "perspectives": [
+   "physical",
+   "environmental",
+   "psychological"
+  ],
+  "time_from": "seconds",
+  "time_to": "minutes",
+  "safety": [
+   "general"
+  ],
+  "why_now": "evergreen",
+  "trend": "",
+  "wiki_titles": [
+   "Earth's rotation",
+   "Momentum"
+  ],
+  "search_terms": [],
+  "pubmed": [],
+  "nasa": [
+   "earth"
+  ],
+  "countries": [],
+  "data_needs": [],
+  "political": false,
+  "needs_approval": false,
+  "living_people": [],
+  "comment_id": null,
+  "topic": "What if Earth stopped spinning for just one second?",
+  "category": "space"
+ },
+ "pack": {
+  "question": "What if Earth stopped spinning for just one second?",
+  "change": "Earth's rotation completely stops for exactly one second, then instantly resumes its normal speed.",
+  "family": "space",
+  "sources": [
+   {
+    "id": "S1",
+    "kind": "wikipedia",
+    "title": "Earth's rotation",
+    "url": "https://en.wikipedia.org/wiki/Earth%27s_rotation",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S2",
+    "kind": "wikipedia",
+    "title": "Momentum",
+    "url": "https://en.wikipedia.org/wiki/Momentum",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S3",
+    "kind": "wikipedia",
+    "title": "1958 Lituya Bay earthquake and megatsunami",
+    "url": "https://en.wikipedia.org/wiki/1958_Lituya_Bay_earthquake_and_megatsunami",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S4",
+    "kind": "wikipedia",
+    "title": "Cyclone Olivia",
+    "url": "https://en.wikipedia.org/wiki/Cyclone_Olivia",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S5",
+    "kind": "wikipedia",
+    "title": "1960 Valdivia earthquake",
+    "url": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S6",
+    "kind": "wikipedia",
+    "title": "Enhanced Fujita scale",
+    "url": "https://en.wikipedia.org/wiki/Enhanced_Fujita_scale",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S7",
+    "kind": "wikipedia",
+    "title": "Speed of sound",
+    "url": "https://en.wikipedia.org/wiki/Speed_of_sound",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S8",
+    "kind": "wikipedia",
+    "title": "G-force",
+    "url": "https://en.wikipedia.org/wiki/G-force",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S9",
+    "kind": "wikipedia",
+    "title": "1999 Bridge Creek–Moore tornado",
+    "url": "https://en.wikipedia.org/wiki/1999_Bridge_Creek%E2%80%93Moore_tornado",
+    "publisher": "Wikipedia",
+    "date": ""
+   },
+   {
+    "id": "S10",
+    "kind": "nasa",
+    "title": "Earth Fact Sheet",
+    "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+    "publisher": "NASA (NSSDC)",
+    "date": ""
+   }
+  ],
+  "facts": [
+   {
+    "id": "F1",
+    "claim": "Earth's rotational speed is about 1,674.7 km/h at the equator.",
+    "source": "S1",
+    "quote": "Earth's rotational speed is about 1,674.7 km/h (1,040.6 mph; 465.2 m/s; 1,526.2 ft/s) at the equator, but it decreases with latitude, becoming zero at the poles.",
+    "kind": "number",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F2",
+    "claim": "The force of gravity is approximately 290 times stronger than the centrifugal force due to rotation.",
+    "source": "S1",
+    "quote": "However, the force of gravity is approximately 290 times stronger than the centrifugal force due to rotation.",
+    "kind": "number",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F3",
+    "claim": "A 1 kg object has a gravitational force of approximately 9.8 N, whereas the centrifugal force is approximately 0.034 N at the equator.",
+    "source": "S1",
+    "quote": "A 1 kg object would have a gravitational force attracting it to the earth of approximately 9.8 N, whereas the centrifugal force would be approximately 0.034 N at the equator.",
+    "kind": "number",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F4",
+    "claim": "Claudius Ptolemy thought Earth would be devastated by gales if it rotated.",
+    "source": "S1",
+    "quote": "This was accepted by most of those who came after, in particular Claudius Ptolemy (2nd century CE), who thought Earth would be devastated by gales if it rotated.",
+    "kind": "history",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F5",
+    "claim": "A ball dropped from a height of 158.5 m departed by 27.4 mm from the vertical compared with a calculated value of 28.1 mm.",
+    "source": "S1",
+    "quote": "A ball dropped from a height of 158.5 m departed by 27.4 mm from the vertical compared with a calculated value of 28.1 mm.",
+    "kind": "number",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F6",
+    "claim": "The Foucault pendulum consisted of a lead-filled brass sphere suspended 67 m from the top of the Panthéon in Paris.",
+    "source": "S1",
+    "quote": "The most celebrated test of Earth's rotation is the Foucault pendulum first built by physicist Léon Foucault in 1851, which consisted of a lead-filled brass sphere suspended 67 m from the top of the Panthéon in Paris.",
+    "kind": "history",
+    "about": "Earth's rotation"
+   },
+   {
+    "id": "F7",
+    "claim": "An earthquake occurred in Lituya Bay, Alaska, on July 9, 1958, at 22:15:58 PST with a moment magnitude of 7.8 to 8.3.",
+    "source": "S3",
+    "quote": "An earthquake occurred in Lituya Bay, Alaska, on July 9, 1958, at 22:15:58 PST (July 10 at 06:15:58 UTC) with a moment magnitude of 7.8 to 8.3 and a maximum Mercalli intensity of XI (Extreme).",
+    "kind": "history",
+    "about": "1958 Lituya Bay earthquake and megatsunami"
+   },
+   {
+    "id": "F8",
+    "claim": "The strike-slip earthquake triggered a rockslide of 30 million cubic meters and about 90 million tons into the bay.",
+    "source": "S3",
+    "quote": "The strike-slip earthquake took place on the Fairweather Fault and triggered a rockslide of 30 million cubic meters (40 million cubic yards) and about 90 million tons into the narrow inlet of the bay.",
+    "kind": "number",
+    "about": "1958 Lituya Bay earthquake and megatsunami"
+   },
+   {
+    "id": "F9",
+    "claim": "The displacement of water resulted in a megatsunami that washed out trees to a maximum elevation of 524 meters at Gilbert Inlet.",
+    "source": "S3",
+    "quote": "The impact was heard 80 kilometers (50 mi) away, and the sudden displacement of water resulted in a megatsunami that washed out trees to a maximum elevation of 524 meters (1,719 feet) at the entrance of Gilbert Inlet.",
+    "kind": "effect",
+    "about": "1958 Lituya Bay earthquake and megatsunami"
+   },
+   {
+    "id": "F10",
+    "claim": "The shock was felt in southeastern Alaskan cities over an area of 400,000 square miles.",
+    "source": "S3",
+    "quote": "The shock was felt in southeastern Alaskan cities over an area of 400,000 square miles (1,000,000 km2), as far south as Seattle, Washington, and as far east as Whitehorse, Yukon, Canada.",
+    "kind": "number",
+    "about": "1958 Lituya Bay earthquake and megatsunami"
+   },
+   {
+    "id": "F11",
+    "claim": "Four or five megatsunamis are believed to have occurred at Lituya Bay during a 150-year period.",
+    "source": "S3",
+    "quote": "Four or five megatsunamis are believed to have occurred at Lituya Bay during a 150-year period:",
+    "kind": "history",
+    "about": "1958 Lituya Bay earthquake and megatsunami"
+   },
+   {
+    "id": "F12",
+    "claim": "Severe Tropical Cyclone Olivia produced peak gusts of 408 kilometres per hour on Barrow Island.",
+    "source": "S4",
+    "quote": "On the morning of 10 April, passing over Barrow Island off the Western Australian northwest coast, Olivia produced the strongest non-tornadic winds ever recorded, with peak gusts of 408 kilometres per hour (254 mph).",
+    "kind": "number",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F13",
+    "claim": "An automatic privately operated anemometer on Barrow Island recorded a three-second wind gust of 408 km/h.",
+    "source": "S4",
+    "quote": "At 10:55 UTC on 10 April 1996 along the offshore Barrow Island, an automatic privately operated anemometer recorded a three-second wind gust of 408 km/h (254 mph), at a position 10 m (33 ft) above ground level and 64 m (210 ft) above sea level.",
+    "kind": "number",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F14",
+    "claim": "The World Meteorological Organization announced that the wind gust was the highest recorded worldwide.",
+    "source": "S4",
+    "quote": "On 26 January 2010, nearly 14 years later, the World Meteorological Organization announced that the wind gust was the highest recorded worldwide.",
+    "kind": "history",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F15",
+    "claim": "The wind gust surpassed the previous non-tornadic wind speed of 372 km/h on Mount Washington.",
+    "source": "S4",
+    "quote": "This gust surpassed the previous non-tornadic wind speed of 372 km/h (231 mph) on Mount Washington in the United States in April 1934.",
+    "kind": "number",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F16",
+    "claim": "The storm produced large swells up to 21 m in conjunction with extreme wind gusts.",
+    "source": "S4",
+    "quote": "The storm produced large swells up to 21 m (69 ft), in conjunction with extreme wind gusts 265 km/h (165 mph).",
+    "kind": "number",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F17",
+    "claim": "Olivia produced gusts of 267 km/h at Varanus Island, the highest wind gust on record in Australia.",
+    "source": "S4",
+    "quote": "Olivia also produced gusts of 267 km/h (166 mph) at Varanus Island, which was the highest wind gust on record in Australia, until the higher reading on Barrow Island during the storm was confirmed.",
+    "kind": "number",
+    "about": "Cyclone Olivia"
+   },
+   {
+    "id": "F18",
+    "claim": "The 1960 Valdivia earthquake has been placed at 9.4–9.6 on the moment magnitude scale by most studies.",
+    "source": "S5",
+    "quote": "Most studies have placed it at 9.4–9.6 on the moment magnitude scale, making it the strongest earthquake ever recorded, while some studies have placed the magnitude lower than 9.4.",
+    "kind": "number",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F19",
+    "claim": "The 1960 earthquake occurred in the afternoon and lasted 10 minutes.",
+    "source": "S5",
+    "quote": "It occurred in the afternoon (19:11:14 UTC, 15:11:14 local time), and lasted 10 minutes.",
+    "kind": "number",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F20",
+    "claim": "The tremor caused localized tsunamis with waves up to 25 metres that severely battered the Chilean coast.",
+    "source": "S5",
+    "quote": "The tremor caused localized tsunamis that severely battered the Chilean coast, with waves up to 25 metres (82 ft).",
+    "kind": "number",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F21",
+    "claim": "The main tsunami devastated Hilo, Hawaii, with waves as high as 10.7 metres recorded over 10,000 kilometres from the epicenter.",
+    "source": "S5",
+    "quote": "The main tsunami traveled across the Pacific Ocean and devastated Hilo, Hawaii, where waves as high as 10.7 metres (35 ft) were recorded over 10,000 kilometres (6,200 mi) from the epicenter.",
+    "kind": "number",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F22",
+    "claim": "Estimates of total fatalities from the earthquake and tsunamis range between 1,000 and 6,000 killed.",
+    "source": "S5",
+    "quote": "Various estimates of the total number of fatalities from the earthquake and tsunamis have surfaced, ranging between 1,000 and 6,000 killed.",
+    "kind": "estimate",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F23",
+    "claim": "Monetary cost estimates ranged from US$400 million to $800 million.",
+    "source": "S5",
+    "quote": "Different sources have estimated the monetary cost ranged from US$400 million to $800 million (or US$4.4 billion to $8.7 billion in 2025, adjusted for inflation).",
+    "kind": "estimate",
+    "about": "1960 Valdivia earthquake"
+   },
+   {
+    "id": "F24",
+    "claim": "The old scale lists an F5 tornado as wind speeds of 261 to 318 mph.",
+    "source": "S6",
+    "quote": "The old scale lists an F5 tornado as wind speeds of 261–318 mph (420–512 km/h)",
+    "kind": "number",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F25",
+    "claim": "The new scale lists an EF5 as a tornado with winds above 200 mph.",
+    "source": "S6",
+    "quote": "the new scale lists an EF5 as a tornado with winds above 200 mph (322 km/h), found to be sufficient to cause the damage previously ascribed to the F5 range of wind speeds.",
+    "kind": "number",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F26",
+    "claim": "Operational use of the Enhanced Fujita scale began in the United States on February 1, 2007.",
+    "source": "S6",
+    "quote": "Operational use began in the United States on February 1, 2007, followed by Canada on April 1, 2013, who uses a modified version known as the CEF-scale.",
+    "kind": "history",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F27",
+    "claim": "The newer scale was publicly unveiled on October 4, 2004, at the American Meteorological Society's 22nd Conference on Severe Local Storms.",
+    "source": "S6",
+    "quote": "The newer scale was publicly unveiled on October 4, 2004, at the American Meteorological Society's 22nd Conference on Severe Local Storms in Hyannis, Massachusetts.",
+    "kind": "history",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F28",
+    "claim": "The EF scale currently has 28 damage indicators, or types of structures and vegetation.",
+    "source": "S6",
+    "quote": "The EF scale currently has 28 damage indicators (DI), or types of structures and vegetation, each with a varying number of degrees of damage (DoD).",
+    "kind": "number",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F29",
+    "claim": "A 2025 study indicated that more rigorous standards resulted in a decrease in the percentage of tornadoes receiving F5/EF5 ratings.",
+    "source": "S6",
+    "quote": "A 2025 study indicated that these more rigorous standards resulted in a decrease in the percentage of tornadoes receiving F5/EF5 ratings after the implementation of the new scale.",
+    "kind": "research",
+    "about": "Enhanced Fujita scale"
+   },
+   {
+    "id": "F30",
+    "claim": "The speed of sound in air at 20 °C is about 343 m/s.",
+    "source": "S7",
+    "quote": "At 20 °C (68 °F), the speed of sound in air is about 343 m/s (1,125 ft/s; 1,235 km/h; 767 mph; 667 kn), or 1 km in 2.92 s or one mile in 4.69 s.",
+    "kind": "number",
+    "about": "Speed of sound"
+   },
+   {
+    "id": "F31",
+    "claim": "The speed of sound in air at 20 °C is about 1,235 km/h.",
+    "source": "S7",
+    "quote": "At 20 °C (68 °F), the speed of sound in air is about 343 m/s (1,125 ft/s; 1,235 km/h; 767 mph; 667 kn), or 1 km in 2.92 s or one mile in 4.69 s.",
+    "kind": "number",
+    "about": "Speed of sound"
+   },
+   {
+    "id": "F32",
+    "claim": "At 0 °C in dry air at sea level, the speed of sound is about 331 m/s.",
+    "source": "S7",
+    "quote": "At 0 °C (32 °F), the speed of sound in dry air (sea level 14.7 psi) is about 331 m/s (1,086 ft/s; 1,192 km/h; 740 mph; 643 kn).",
+    "kind": "number",
+    "about": "Speed of sound"
+   },
+   {
+    "id": "F33",
+    "claim": "Sound travels in fresh water at 1481 m/s at a temperature of 20 °C.",
+    "source": "S7",
+    "quote": "For example, while sound travels at 343 m/s in air, it travels in fresh water at 1481 m/s at a temperature of 20 °C (68 °F) (slightly more than 4.3 times as fast) and at 5120 m/s in iron (almost 15 times as fast).",
+    "kind": "number",
+    "about": "Speed of sound"
+   },
+   {
+    "id": "F34",
+    "claim": "In an exceptionally stiff material such as diamond, sound travels at 12,000 m/s.",
+    "source": "S7",
+    "quote": "In an exceptionally stiff material such as diamond, sound travels at 12,000 m/s (39,000 ft/s), – about 35 times its speed in air and about the fastest it can travel under normal conditions.",
+    "kind": "number",
+    "about": "Speed of sound"
+   },
+   {
+    "id": "F35",
+    "claim": "A constant 16 g for a minute may be deadly to the human body.",
+    "source": "S8",
+    "quote": "a constant 16 g for a minute, however, may be deadly",
+    "kind": "estimate",
+    "about": "G-force"
+   },
+   {
+    "id": "F36",
+    "claim": "A typical person can handle about 5 g0 before losing consciousness on a roller coaster.",
+    "source": "S8",
+    "quote": "A typical person can handle about 5 g0 (49 m/s2) (meaning some people might pass out when riding a higher-g roller coaster, which in some cases exceeds this point) before losing consciousness",
+    "kind": "estimate",
+    "about": "G-force"
+   },
+   {
+    "id": "F37",
+    "claim": "Modern pilots can typically handle a sustained 9 g0 through special g-suits and muscle straining.",
+    "source": "S8",
+    "quote": "modern pilots can typically handle a sustained 9 g0 (88 m/s2) (see High-G training)",
+    "kind": "estimate",
+    "about": "G-force"
+   },
+   {
+    "id": "F38",
+    "claim": "Negative g-force resistance limit is typically in the -2 to -3 g0 range.",
+    "source": "S8",
+    "quote": "This limit is typically in the −2 to −3 g0 (−20 to −29 m/s2) range.",
+    "kind": "estimate",
+    "about": "G-force"
+   },
+   {
+    "id": "F39",
+    "claim": "Untrained humans tolerated 20 g0 for less than 10 seconds in early experiments.",
+    "source": "S8",
+    "quote": "This ranged from as much as 20 g0 for less than 10 seconds, to 10 g0 for 1 minute, and 6 g0 for 10 minutes for both eyeballs in and out.",
+    "kind": "history",
+    "about": "G-force"
+   },
+   {
+    "id": "F40",
+    "claim": "The Bridge Creek-Moore tornado produced the highest tornado wind speed ever recorded by doppler weather radar at 321 miles per hour.",
+    "source": "S9",
+    "quote": "The 1999 Bridge Creek–Moore tornado was a large, long-lived, and exceptionally violent F5 tornado that produced the highest tornado wind speed ever recorded by doppler weather radar—321 miles per hour (517 km/h), measured by a Doppler on Wheels (DoW).",
+    "kind": "number",
+    "about": "1999 Bridge Creek–Moore tornado"
+   },
+   {
+    "id": "F41",
+    "claim": "Extensive ground scouring occurred and approximately one inch of asphalt was scoured off one road during the tornado.",
+    "source": "S9",
+    "quote": "Extensive ground scouring occurred, and vehicles were thrown hundreds of yards from where they originated, including a mangled pickup truck that was found wrapped around a telephone pole. About one inch (25 mm) of asphalt was scoured off one road.",
+    "kind": "effect",
+    "about": "1999 Bridge Creek–Moore tornado"
+   },
+   {
+    "id": "F42",
+    "claim": "A mobile Doppler On Wheels radar initially recorded winds of 301 mph within the tornado at 6:54 p.m. CDT.",
+    "source": "S9",
+    "quote": "that was traveling northeast and observing the tornado from the south, initially recorded winds of 301 mph (484 km/h) within the tornado at 6:54 p.m. CDT – subsequent reanalysis in 2021 revised this value to 321 mph (517 km/h), the highest wind speed ever recorded within a tornado.",
+    "kind": "number",
+    "about": "1999 Bridge Creek–Moore tornado"
+   },
+   {
+    "id": "F43",
+    "claim": "Earth's escape velocity is 11.186 kilometers per second.",
+    "source": "S10",
+    "quote": "Escape velocity (km/s) 11.186",
+    "kind": "number"
+   },
+   {
+    "id": "F44",
+    "claim": "Earth's mean orbital velocity is 29.78 kilometers per second.",
+    "source": "S10",
+    "quote": "Mean orbital velocity (km/s) 29.78",
+    "kind": "number"
+   },
+   {
+    "id": "F45",
+    "claim": "Earth's maximum orbital velocity is 30.29 kilometers per second.",
+    "source": "S10",
+    "quote": "Max. orbital velocity (km/s) 30.29",
+    "kind": "number"
+   }
+  ],
+  "world_now": [
+   "F1",
+   "F2",
+   "F31"
+  ],
+  "steps": [
+   {
+    "id": "C1",
+    "when": "At the first instant",
+    "stage": "seconds",
+    "perspective": "physical",
+    "claim": "At the equator, everything unanchored—people, cars, air, and water—keeps hurtling east at 1,674.7 km/h, about 1.36 times the speed of sound.",
+    "label": "calculated",
+    "facts": [
+     "F1",
+     "F31"
+    ],
+    "follows": [
+     "change"
+    ],
+    "calc": {
+     "formula": "rot_speed / sound_speed",
+     "inputs": [
+      {
+       "name": "rot_speed",
+       "value": 1674.7,
+       "unit": "km/h",
+       "source": "F1"
+      },
+      {
+       "name": "sound_speed",
+       "value": 1235.0,
+       "unit": "km/h",
+       "source": "F31"
+      }
+     ],
+     "result": 1.35603
+    },
+    "grip": 3
+   },
+   {
+    "id": "C2",
+    "when": "Within the first second",
+    "stage": "seconds",
+    "perspective": "physical",
+    "claim": "The atmosphere keeps roaring eastward at 1,674.7 km/h—more than four times faster than Cyclone Olivia's 408 km/h record wind gust.",
+    "label": "calculated",
+    "facts": [
+     "F1",
+     "F12"
+    ],
+    "follows": [
+     "C1"
+    ],
+    "calc": {
+     "formula": "rot_speed / olivia_wind",
+     "inputs": [
+      {
+       "name": "rot_speed",
+       "value": 1674.7,
+       "unit": "km/h",
+       "source": "F1"
+      },
+      {
+       "name": "olivia_wind",
+       "value": 408.0,
+       "unit": "km/h",
+       "source": "F12"
+      }
+     ],
+     "result": 4.10466
+    },
+    "grip": 4
+   },
+   {
+    "id": "C3",
+    "when": "Within the first second",
+    "stage": "seconds",
+    "perspective": "environmental",
+    "claim": "That wind is more than three times faster than the 517 km/h tornado wind recorded in 1999 during the Bridge Creek–Moore storm.",
+    "label": "calculated",
+    "facts": [
+     "F1",
+     "F40"
+    ],
+    "follows": [
+     "C2"
+    ],
+    "calc": {
+     "formula": "rot_speed / tornado_wind",
+     "inputs": [
+      {
+       "name": "rot_speed",
+       "value": 1674.7,
+       "unit": "km/h",
+       "source": "F1"
+      },
+      {
+       "name": "tornado_wind",
+       "value": 517.0,
+       "unit": "km/h",
+       "source": "F40"
+      }
+     ],
+     "result": 3.23926
+    },
+    "grip": 3
+   },
+   {
+    "id": "C4",
+    "when": "Within the first second",
+    "stage": "seconds",
+    "perspective": "environmental",
+    "claim": "Far weaker winds in the 1999 Bridge Creek–Moore tornado threw vehicles hundreds of yards and stripped about one inch of asphalt off a road.",
+    "label": "established",
+    "facts": [
+     "F41"
+    ],
+    "follows": [
+     "C3"
+    ],
+    "support": "vehicles were thrown hundreds of yards from where they originated, including a mangled pickup truck that was found wrapped around a telephone pole. About one inch (25 mm) of asphalt was scoured off one road.",
+    "grip": 2
+   },
+   {
+    "id": "C5",
+    "when": "During that one second",
+    "stage": "seconds",
+    "perspective": "physical",
+    "claim": "Even though rotation vanishes for that second, nobody floats into space: Earth's gravity is roughly 290 times stronger than the outward centrifugal force.",
+    "label": "established",
+    "facts": [
+     "F2"
+    ],
+    "follows": [
+     "change"
+    ],
+    "support": "However, the force of gravity is approximately 290 times stronger than the centrifugal force due to rotation.",
+    "grip": 1
+   },
+   {
+    "id": "C6",
+    "when": "During that one second",
+    "stage": "seconds",
+    "perspective": "psychological",
+    "claim": "Anyone caught outdoors at the equator could experience instant terror and disorientation as normal air turns into a supersonic roar and the ground stops beneath them.",
+    "label": "speculation",
+    "facts": [
+     "F1",
+     "F31"
+    ],
+    "follows": [
+     "C1",
+     "C2"
+    ],
+    "grip": 2
+   },
+   {
+    "id": "C7",
+    "when": "Just as it ends",
+    "stage": "seconds",
+    "perspective": "physical",
+    "claim": "In that single second of stopping, the ground falls about 465 meters behind everything that kept moving east at the equator.",
+    "label": "established",
+    "facts": [
+     "F1"
+    ],
+    "follows": [
+     "C1"
+    ],
+    "support": "Earth's rotational speed is about 1,674.7 km/h (1,040.6 mph; 465.2 m/s; 1,526.2 ft/s) at the equator, but it decreases with latitude, becoming zero at the poles.",
+    "grip": 4
+   },
+   {
+    "id": "C8",
+    "when": "Seconds after restarting",
+    "stage": "seconds",
+    "perspective": "environmental",
+    "claim": "When Earth suddenly restarts, sloshing oceans could slam eastward onto coastlines, echoing the 1958 Lituya Bay megatsunami that washed out trees 524 meters up a hillside.",
+    "label": "speculation",
+    "facts": [
+     "F9"
+    ],
+    "follows": [
+     "C1",
+     "C7"
+    ],
+    "grip": 4
+   },
+   {
+    "id": "C9",
+    "when": "Over the next minute",
+    "stage": "minutes",
+    "perspective": "environmental",
+    "claim": "The sudden stop and restart could trigger massive earthquakes and rockslides worldwide, shaking areas far larger than the 400,000 square miles felt in the 1958 Alaska quake.",
+    "label": "speculation",
+    "facts": [
+     "F10"
+    ],
+    "follows": [
+     "C7"
+    ],
+    "grip": 3
+   },
+   {
+    "id": "C10",
+    "when": "At the same time",
+    "stage": "minutes",
+    "perspective": "physical",
+    "claim": "While the equator gets wrecked by supersonic winds, people standing at the North or South Pole barely feel the stop at all because rotational speed drops to zero there.",
+    "label": "established",
+    "facts": [
+     "F1"
+    ],
+    "follows": [
+     "change"
+    ],
+    "support": "it decreases with latitude, becoming zero at the poles.",
+    "grip": 2
+   }
+  ],
+  "twist": "C8",
+  "unknowns": [
+   "How exactly the solid crust and molten core would fracture under an instantaneous stop and restart.",
+   "The exact peak height of the global ocean waves slamming onto coastlines."
+  ],
+  "series": [],
+  "checks": {
+   "facts_listed": 48,
+   "facts_dropped": 3,
+   "steps_dropped": [],
+   "rounds": 1,
+   "facts_used": 8,
+   "relabelled": [],
+   "disputed": []
+  },
+  "models": {
+   "facts": "gemini-3.5-flash-lite",
+   "scenario": "gemini-4-helium",
+   "second_opinion": "gemini-3-flash-preview"
+  },
+  "notes": []
+ },
+ "script": {
+  "question": "What if Earth stopped spinning for just one second?",
+  "lines": [
+   {
+    "section": "question",
+    "text": "What if Earth stopped spinning for just one second?",
+    "direction": "curious, with a grin",
+    "facts": [],
+    "steps": [],
+    "id": "L1",
+    "check": "ok"
+   },
+   {
+    "section": "world",
+    "text": "At the equator, you're moving east at about 1,675 kilometers an hour.",
+    "direction": "easy, quick",
+    "facts": [
+     "F1"
+    ],
+    "steps": [],
+    "id": "L2",
+    "check": "ok"
+   },
+   {
+    "section": "world",
+    "text": "Gravity holds you down, roughly 290 times stronger than that outward pull.",
+    "direction": "matter-of-fact, brisk",
+    "facts": [
+     "F2"
+    ],
+    "steps": [],
+    "id": "L3",
+    "check": "ok"
+   },
+   {
+    "section": "change",
+    "text": "Then, beneath your feet, the ground slams to a stop.",
+    "direction": "a sudden jolt",
+    "facts": [
+     "F1"
+    ],
+    "steps": [
+     "C1"
+    ],
+    "id": "L4",
+    "check": "ok"
+   },
+   {
+    "section": "cascade",
+    "text": "In that first instant, you and every car keep flying east.",
+    "direction": "fast, urgent",
+    "facts": [
+     "F1"
+    ],
+    "steps": [
+     "C1"
+    ],
+    "id": "L5",
+    "check": "ok"
+   },
+   {
+    "section": "cascade",
+    "text": "Within a second, the air roars past in a supersonic wall.",
+    "direction": "faster, louder",
+    "facts": [
+     "F1"
+    ],
+    "steps": [
+     "C2"
+    ],
+    "id": "L6",
+    "check": "ok"
+   },
+   {
+    "section": "cascade",
+    "text": "That's over four times the strongest non-tornadic wind gust on record.",
+    "direction": "intense, punching",
+    "facts": [
+     "F12"
+    ],
+    "steps": [
+     "C2"
+    ],
+    "id": "L7",
+    "check": "fixed",
+    "was": "That's over four times the strongest wind gust ever measured.",
+    "why": "Source specifies non-tornadic winds, not all wind gusts ever measured."
+   },
+   {
+    "section": "cascade",
+    "text": "Far weaker tornado winds once ripped asphalt straight off a road.",
+    "direction": "sharp, gritty",
+    "facts": [
+     "F41"
+    ],
+    "steps": [
+     "C4"
+    ],
+    "id": "L8",
+    "check": "ok"
+   },
+   {
+    "section": "cascade",
+    "text": "By the end, the ground falls 465 meters behind you.",
+    "direction": "huge, breathless",
+    "facts": [
+     "F1"
+    ],
+    "steps": [
+     "C7"
+    ],
+    "id": "L9",
+    "check": "ok"
+   },
+   {
+    "section": "cascade",
+    "text": "Yet at the poles, you barely feel a thing because spin stops there.",
+    "direction": "calm, contrasting",
+    "facts": [
+     "F1"
+    ],
+    "steps": [
+     "C10"
+    ],
+    "id": "L10",
+    "check": "ok"
+   },
+   {
+    "section": "twist",
+    "text": "Suddenly, Earth restarts, and sloshing oceans could slam eastward onto coastlines.",
+    "direction": "slower, quieter",
+    "facts": [
+     "F9"
+    ],
+    "steps": [
+     "C8"
+    ],
+    "id": "L11",
+    "check": "ok"
+   },
+   {
+    "section": "twist",
+    "text": "Those waves could echo a past megatsunami that hit 524 meters up.",
+    "direction": "low, landing hard",
+    "facts": [
+     "F9"
+    ],
+    "steps": [
+     "C8"
+    ],
+    "id": "L12",
+    "check": "ok"
+   },
+   {
+    "section": "closer",
+    "text": "Where would you rather stand, the equator or the poles?",
+    "direction": "warm, teasing",
+    "facts": [],
+    "steps": [],
+    "id": "L13",
+    "check": "ok"
+   }
+  ],
+  "music_mood": "suspense",
+  "seconds": 57.4,
+  "words": 157,
+  "scores": {
+   "hook": 8,
+   "build": 8,
+   "twist": 7
+  },
+  "second_reading": {
+   "fixed": 1,
+   "livened": 0,
+   "cut": 0,
+   "kept_as_was": 0
+  },
+  "left": [],
+  "models": {
+   "writer": "gemini-4-helium",
+   "reader": "gemini-4-helium"
+  }
+ },
+ "metadata": {
+  "title": "What if Earth stopped spinning for just one second?",
+  "description": "One second sounds harmless until you realize how fast the ground is moving beneath your feet. At the equator, stopping that spin turns the air into a supersonic wrecking ball. Where would you rather stand when it happens?",
+  "hashtags": [
+   "#whatif",
+   "#earth",
+   "#science",
+   "#space",
+   "#shorts"
+  ],
+  "tags": [
+   "what if",
+   "earth stops spinning",
+   "earth rotation",
+   "supersonic wind",
+   "equator",
+   "science shorts",
+   "space facts",
+   "megatsunami",
+   "What if Earth stopped spinning for just one second"
+  ]
+ },
+ "lines": 13,
+ "estimate": 57.4
+}

@@ -1,0 +1,359 @@
+# The 17 looks a Short can be drawn in (motion/src/looks/): one look for a whole Short. Each
+# card says what the look shows, when it's the right one, what it needs filled in, and the moments ("beats")
+# that land on spoken words. The code checks a plan against these cards, then the engine itself checks that every word
+# fits and every move has its time (tools/make/motion.py plans()).
+#
+# seconds: the shortest and longest the look works for. beats: in the order they happen; `need`: it can't be left out;
+# `sound`: the effect tools/make/edit.py puts under it (tools/make/sfx.py). after / before: the least seconds from the shot's start to
+# the beat, and from the beat to the shot's end (measured with the engine, 2026-12-20).
+# slots: what is filled in. type: text (max characters), number, one_of (a list of names), list (min, max, of), object
+# (fields), yes_no, thing (anything in the library of outlines, tools/make/objects.py, or one of `own`). `need`: it can't be
+# left out. `says`: its words appear on the screen, so its numbers must be the script's or the research's.
+
+looks:
+  math-space:
+    name: Math Space
+    shows: a flat blue grid on black bends into a landscape; a yellow ball drops onto it, rolls to the lowest point and settles there. No words at all.
+    best_for: how something works underneath - gravity, a system tipping and finding a new balance, falling into a trap, an opening question about physics
+    not_for: anything the viewer must recognise (a place, a person, an object)
+    seconds: [4.0, 8]
+    slots:
+      shape: {type: one_of, of: [valley, well, bowl], means: "valley: hills and one deep low; well: one steep pit (gravity); bowl: a gentle dish"}
+    beats:
+      drop: {need: true, after: 1.2, before: 2.7, means: the ball hits the slope, sound: thud}
+      settle: {need: true, after: 2.6, before: 1.35, means: it comes to rest at the bottom (at least 1.4 s after the drop), sound: hum}
+
+  deep-time:
+    name: Deep Time
+    shows: in space, a black hole pulls a star apart and wraps it into a ring of fire; one small caption at the bottom rolls up to a year and a short line
+    best_for: the cosmos, the Sun or a star destroyed, an enormous jump in time (millions or billions of years)
+    not_for: anything on Earth's surface; a year people lived through
+    seconds: [3.8, 8]
+    slots:
+      label: {type: text, max: 10, means: "the word before the number, usually Year"}
+      value: {type: number, need: true, says: true, means: the number it lands on}
+      line: {type: text, max: 38, need: true, says: true, means: the plain line after the number}
+    beats:
+      tear: {need: true, after: 0.4, before: 2.15, means: gravity tears the star open, sound: impact}
+      year: {after: 0.8, before: 1.6, means: the number lands}
+      line: {after: 1.1, before: 1.6, means: the line joins it}
+
+  scale-lineup:
+    name: Scale Lineup
+    shows: plain clay things rise one by one in a bright studio, smallest to biggest, as the view pulls back; each has its name and size under it
+    best_for: "how tall or how big something is, compared with things everyone knows (a wave, a building, a mountain); or how much: amounts the script or the research gives, side by side as plain columns (two speeds, two prices, two death tolls)"
+    not_for: "a single number with nothing to compare it to (never make one up); \"so many times as much\" (it isn't a size); sizes that are nearly the same"
+    seconds: [3.4, 8]
+    slots:
+      objects:
+        type: list
+        min: 2
+        max: 5
+        need: true
+        means: "smallest first; each at most 20 times as tall as the one before, or the one before vanishes as the view pulls back (beside a 500 m wave: a 93 m statue, then a 330 m tower - not a person)"
+        of:
+          type: object
+          fields:
+            name: {type: text, max: 18, need: true, says: true}
+            height: {type: number, need: true, means: "metres; for a column, its amount"}
+            label: {type: text, max: 12, says: true, means: "the size as shown, default '<height> m'; a column needs its own, with the unit ('408 km/h')"}
+            kind: {type: one_of, need: true, of: [person, car, bus, house, tree, office, tower, rocket, pyramid, mountain, wave, sphere, box, column, own], means: "its shape; wave: a wall of water; column: an amount that isn't a size, all of them columns then; own: a real thing that is none of these, modelled in clay for you"}
+            model: {type: text, max: 24, means: "only with kind own: what to model, in plain words ('statue of liberty', 'whale')"}
+    beats:
+      o2: {after: 0.95, before: 1.1, means: the second thing rises, sound: pop}
+      o3: {after: 1.2, before: 1.1, means: the third, sound: pop}
+      o4: {after: 1.5, before: 1.1, means: the fourth, sound: pop}
+      o5: {after: 1.8, before: 1.1, means: the fifth, sound: pop}
+    last_beat: objects          # the beat of the last (biggest) thing is needed
+
+  money-stack:
+    name: Money Stack
+    shows: bundles of invented banknotes slam down into a tower on a pallet while a big number rolls up to a total and turns green
+    best_for: making a huge sum of money real
+    not_for: anything that isn't money
+    seconds: [3.4, 8]
+    slots:
+      label: {type: text, max: 30, need: true, says: true, means: the small line above the number}
+      total: {type: number, need: true, says: true}
+      prefix: {type: text, max: 2, means: "the currency sign, default $"}
+      suffix: {type: text, max: 4}
+      layers: {type: number, means: "4 to 12, default 10"}
+    beats:
+      land: {need: true, after: 1.4, before: 1.25, means: the last layer lands on the total, sound: thud}
+
+  clay-city:
+    name: Clay City
+    shows: an endless grey clay city from a drone; one block pushes up out of the streets and turns gold, then its name lights up above the roof with a small line under it
+    best_for: the place where it happens - your street, one building, a company, a city
+    not_for: nature, the body, space
+    seconds: [3.4, 8]
+    slots:
+      name: {type: text, max: 14, need: true, says: true, means: "the place's name, invented or generic ('london', 'city hall')"}
+      line: {type: text, max: 26, need: true, says: true}
+    beats:
+      rise: {need: true, after: 0.35, before: 2.2, means: the block pushes up and turns gold, sound: whoosh}
+      name: {after: 1.1, before: 1.6, means: its name starts to light up, sound: shimmer}
+
+  glow-world:
+    name: Glow World
+    shows: a thing floating over a glowing violet island cracks open along a seam of light; its inside glows and one label pops in
+    best_for: an invisible idea given a body - the brain, a signal, energy, an instinct, what's inside something
+    not_for: real places, sizes, dates
+    seconds: [3.4, 8]
+    slots:
+      object: {type: thing, own: [crystal], means: "what floats there and cracks open: the thing the words are about (default: a plain crystal)"}
+      label: {type: text, max: 22, need: true, says: true, means: the one label that pops in}
+    beats:
+      crack: {need: true, after: 0.35, before: 2.4, means: it cracks open, sound: crack}
+      label: {after: 1.1, before: 1.5, means: the label pops in, sound: pop}
+
+  iceberg:
+    name: Iceberg
+    shows: the small tip of an iceberg with its label, then a dive down the huge mass under water; as each layer passes, its label snaps on
+    best_for: what lies hidden under a result - causes, side effects nobody sees, the real reasons
+    not_for: things in a sequence of time; real ice
+    seconds: [3.8, 8]
+    slots:
+      result: {type: text, max: 16, need: true, says: true, means: the label by the tip - what everyone sees}
+      layers: {type: list, min: 2, max: 4, need: true, means: "what's under it, top to bottom", of: {type: text, max: 24, says: true}}
+    beats:
+      l1: {need: true, after: 1.35, before: 1.6, means: the first layer's label, sound: tick}
+      l2: {need: true, after: 1.9, before: 1.3, means: the second's, sound: tick}
+      l3: {after: 2.4, before: 1.1, means: the third's, sound: tick}
+      l4: {after: 2.8, before: 1.1, means: the fourth's, sound: tick}
+    last_beat: layers
+
+  stat-chart:
+    name: Stat Chart
+    shows: a huge number over one line chart on near-black; the line turns orange at the event that changed it, a callout names it, the count lands and a change chip pops
+    best_for: a number over time and the moment that changed it - prices, temperature, population, risk
+    not_for: "a single number with no history; a series nobody measured (real data from the research pack only, or values worked out from it)"
+    seconds: [3.8, 8]
+    slots:
+      name: {type: text, max: 16, need: true, says: true, means: what the numbers are about}
+      fine: {type: text, max: 24, need: true, says: true, means: "the fine print: the unit and basis"}
+      label: {type: text, max: 36, need: true, says: true, means: the line over the number}
+      data: {type: object, need: true, means: "which of the research's data series, and the years shown (at least 4 points)", fields: {series: {type: text, max: 4, need: true, means: "D1, D2..."}, from: {type: number, means: the first year}, to: {type: number, means: the last year}}}
+      number: {type: object, need: true, fields: {prefix: {type: text, max: 3}, unit: {type: text, max: 8}, decimals: {type: number}, divide: {type: number}}, means: how the number is written}
+      event: {type: object, need: true, means: "the moment the line turns orange; year: one inside the series, not its first or last", fields: {year: {type: number, need: true}, date: {type: text, max: 12, need: true, says: true}, title: {type: text, max: 24, need: true, says: true}, line: {type: text, max: 36, need: true, says: true}}}
+      chip: {type: object, need: true, means: the change since then, fields: {text: {type: text, max: 8, need: true, says: true}, line: {type: text, max: 20, need: true, says: true}, down: {type: yes_no}}}
+    beats:
+      event: {need: true, after: 0.35, before: 1.6, means: the event - the line turns orange, sound: click}
+      land: {need: true, after: 1.0, before: 1.0, means: the count lands (at least 0.6 s after the event), sound: impact}
+
+  timeline:
+    name: Timeline
+    shows: a walk along the years painted on a pale floor; at each milestone's year a small card pops up, the last one in blue is NOW
+    best_for: how a story runs over years, what came first, what would come later
+    not_for: anything shorter than a few years
+    seconds: [4.2, 8]
+    slots:
+      kicker: {type: text, max: 26, need: true, says: true, means: "a small line: 'England · 1588 to now'"}
+      headline: {type: text, max: 34, need: true, says: true}
+      payoff: {type: text, max: 20, means: the end of the headline that's shown in blue (exactly as in it)}
+      from: {type: number, need: true, says: true, means: the first year}
+      to: {type: number, need: true, says: true, means: the last year (the last milestone's)}
+      milestones:
+        type: list
+        min: 2
+        max: 4
+        need: true
+        means: in order; the last is the NOW card, in the year `to`
+        of:
+          type: object
+          fields:
+            year: {type: number, need: true, says: true}
+            title: {type: text, max: 18, need: true, says: true}
+            line: {type: text, max: 28, need: true, says: true}
+            icon: {type: one_of, of: [globe, people, server, phone, chart, flag, building, book, bolt, rocket, home]}
+    beats:
+      m1: {need: true, after: 0.15, before: 2.4, means: the first year's card pops up, sound: click}
+      m2: {after: 0.7, before: 1.9, means: "the second's (only if it isn't the last)", sound: click}
+      m3: {after: 1.2, before: 1.6, means: "the third's (only if it isn't the last)", sound: click}
+      now: {need: true, after: 1.5, before: 1.2, means: "the last card, always called now", sound: pop}
+
+  blue-grid:
+    name: Blue Grid
+    shows: a white clay model of a machine, cut open, on a deep blue engineering grid; glowing flow lines pour through it, the hot part turns red and up to three callouts name its parts
+    best_for: how a thing works inside and what flows through it - Earth's inside, an engine, a reactor, a volcano
+    not_for: anything but the machines it has
+    seconds: [3.4, 8]
+    slots:
+      machine: {type: one_of, need: true, of: [earth, jet, rocket, reactor, volcano]}
+      title: {type: text, max: 30, need: true, says: true}
+      parts:
+        type: list
+        min: 1
+        max: 3
+        need: true
+        of: {type: object, fields: {at: {type: text, max: 12, need: true, means: the part}, word: {type: text, max: 14, need: true, says: true}}}
+        means: "its callouts. The parts there are - earth: crust, mantle, outer core, core; jet: fan, intake, compressor, burner, turbine, exhaust, casing; rocket: pump, injector, chamber, throat, nozzle; reactor: control rod, vessel, rods, core, water; volcano: crater, vent, magma, chamber, crust"
+    beats:
+      flow: {need: true, after: 0.3, before: 2.2, means: the flow pours in, sound: whoosh}
+      hot: {after: 0.7, before: 1.6, means: the core flares red, sound: hum}
+      part1: {after: 1.0, before: 1.35, means: the first callout lands, sound: tick}
+      part2: {after: 1.3, before: 1.35, means: the second, sound: tick}
+      part3: {after: 1.6, before: 1.35, means: the third, sound: tick}
+    scenes: # its scenes beside the machines (motion/src/looks/blue-grid/scenes/): every moment and its sound (null: silent)
+      spin-stop: {stop: impact, ring: click, second: ding, number: null}
+      ride: {go: whoosh, number: ding, part1: tick, part2: tick}
+      pull: {down: whoosh, number: ding, part1: tick, part2: pop}
+      slam: {stop: impact, number: null, part1: tick}
+      fly: {go: whoosh, part1: tick, part2: tick}
+      wind: {flow: whoosh, part1: tick}
+      gauges: {big: pop, small: pop, number: ding, part1: tick, part2: tick}
+      tornado: {flow: whoosh, rip: crack, part1: tick, part2: tick}
+      behind: {number: ding, part1: tick}
+      poles: {stop: thud, shrug: null, part1: tick, part2: tick}
+      slosh: {go: whoosh, hit: thud, part1: tick, part2: tick}
+      surge: {flow: whoosh, hit: thud, number: ding, part1: tick, part2: tick}
+      choice: {part1: tick, part2: ding}
+
+  red-relief:
+    name: Red Relief
+    shows: a black embossed map of real land; one country floods glowing red, a white card with an engraved emblem drops onto it, then a red route runs to another place, dashed over the sea
+    best_for: history and geography - where it happened, who sailed or marched where, how something spread
+    not_for: invented places
+    seconds: [3.6, 8]
+    slots:
+      region: {type: list, min: 1, max: 4, need: true, of: {type: text, max: 24}, means: "today's countries that flood red, in English ('Spain', 'United Kingdom')"}
+      start: {type: text, max: 40, need: true, means: "the city or place the red starts from ('Lisbon, Portugal')"}
+      name: {type: text, max: 14, need: true, says: true, means: the region's name on the map}
+      to: {type: text, max: 14, says: true, means: the name where the route ends}
+      to_place: {type: text, max: 40, means: "that place, to find it ('London, England')"}
+      by: {type: one_of, of: [sea, land], means: "how the route runs, default land; sea: it finds its way round the coasts"}
+      card: {type: object, fields: {caption: {type: text, max: 12, need: true, says: true}, date: {type: text, max: 8, need: true, says: true}, emblem: {type: one_of, need: true, of: [ship, crown, helmet, swords, rocket, atom, flame, gear, coin, anchor, volcano, tree]}, tag: {type: text, max: 3}}}
+    beats:
+      flood: {need: true, after: 0.5, before: 1.4, means: the country floods red, sound: whoosh}
+      card: {after: 1.0, before: 1.1, means: the card drops, sound: thud}
+      route: {after: 1.0, before: 1.8, means: "the route sets off (needed when there's `to`)", sound: draw}
+
+  isometric-flow:
+    name: Isometric Flow
+    shows: a toy diorama of three buildings on a white slab that pop up one after another, each with its label and time; a vehicle carries cargo along the road to the last one
+    best_for: a chain of cause and effect in three steps, a supply chain working or breaking
+    not_for: fewer or more than three steps
+    seconds: [3.8, 8]
+    slots:
+      title: {type: text, max: 30, need: true, says: true}
+      steps:
+        type: list
+        min: 3
+        max: 3
+        need: true
+        of:
+          type: object
+          fields:
+            word: {type: text, max: 11, need: true, says: true}
+            time: {type: text, max: 11, says: true, means: "a short time or note ('Day 3')"}
+            building: {type: one_of, need: true, of: [farm, factory, depot, shop, house, bank, hospital, office, power, port, launchpad, lab]}
+      vehicle: {type: one_of, of: [van, truck, tanker]}
+      cargo: {type: one_of, of: [box, barrel, sack]}
+      ends: {type: one_of, of: [tick, cross], means: "cross: the chain breaks at the last step"}
+    beats:
+      one: {after: 0.1, before: 3.0, means: the first building pops up, sound: pop}
+      two: {after: 0.5, before: 2.4, means: the second, sound: pop}
+      three: {after: 0.9, before: 1.8, means: the third, sound: pop}
+      arrive: {need: true, after: 2.2, before: 1.2, means: the vehicle reaches the last step and it gets its tick or cross, sound: ding}
+
+  hologram:
+    name: Hologram
+    shows: a whole place as a glowing ice-blue model on black; a scan line turns one thing in it red, then a red route runs along the ground to another spot; up to three labels
+    best_for: a place and how something moved through it, an emergency, a plan
+    not_for: places it can't build
+    seconds: [3.6, 8]
+    slots:
+      place: {type: one_of, need: true, of: [town, power, launch, depot], means: "town: homes, a hospital, a bank, shops; power: a power station; launch: a rocket launch site; depot: warehouses and trucks"}
+      key: {type: text, max: 12, need: true, means: "the thing that turns red - town: ambulance, van, truck; power: reactor; launch: rocket, tanker; depot: truck, van"}
+      route: {type: text, max: 20, need: true, means: "town: home>hospital, shop>home, bank>office; power: reactor>grid, gate>reactor, reactor>towers; launch: hangar>pad, gate>pad, control>pad; depot: gate>dock, gate>hall"}
+      labels:
+        type: list
+        min: 1
+        max: 3
+        need: true
+        of: {type: object, fields: {at: {type: text, max: 12, need: true}, name: {type: text, max: 14, need: true, says: true}, line: {type: text, max: 14, says: true}}}
+        means: "at - town: hospital, home, ambulance, office, bank, shop, road; power: reactor, towers, turbines, grid, gate, cooling; launch: pad, rocket, hangar, tanks, control, gate; depot: gate, dock, truck, hall, cooling, office"
+    beats:
+      scan: {need: true, after: 0.4, before: 2.7, means: the key thing turns red, sound: scan}
+      route: {after: 0.8, before: 2.1, means: the route sets off, sound: draw}
+      label1: {after: 0.3, before: 1.5, means: the first label rises}
+      label2: {after: 0.5, before: 1.5, means: the second}
+      label3: {after: 0.7, before: 1.5, means: the third}
+
+  map-route:
+    name: Map Route
+    shows: an invented pale city like a phone's 3D map; a blue route draws along its streets to a red pin that drops in, then a trip card counts down to its minutes
+    best_for: a distance and the time it takes - to work, to a hospital, or how far something moves in a second
+    not_for: real cities, journeys between countries
+    seconds: [3.6, 8]
+    slots:
+      place: {type: text, max: 18, need: true, says: true, means: the destination's name}
+      minutes: {type: number, need: true, says: true, means: the time it takes}
+      unit: {type: text, max: 5, means: "its unit, default min (sec, hours, days)"}
+      distance: {type: text, max: 8, need: true, says: true}
+      note: {type: text, max: 18, says: true, means: "default Fastest route"}
+      places: {type: list, min: 0, max: 3, of: {type: text, max: 13}, means: invented names of places on the way}
+    beats:
+      pin: {need: true, after: 1.75, before: 1.6, means: the pin lands on the destination, sound: thud}
+      card: {after: 2.0, before: 1.3, means: the trip card springs up, sound: pop}
+
+  exploded-teardown:
+    name: Exploded Teardown
+    shows: a plain device opens into four to six layers, one lifting off after another, each with its number, name and a short spec; a title at the end
+    best_for: what's inside a device or what a thing is made of, layer by layer
+    not_for: living things, places
+    seconds: [4.0, 8]
+    slots:
+      shape: {type: one_of, need: true, of: [phone, wide, square, round]}
+      layers:
+        type: list
+        min: 4
+        max: 6
+        need: true
+        means: top first
+        of: {type: object, fields: {kind: {type: one_of, need: true, of: [glass, screen, battery, cells, board, coil, cameras, plate, frame, foam, heatsink, fan, gears, motor, lens, solar, keys, switches, posts, tray]}, name: {type: text, max: 14, need: true, says: true}, spec: {type: text, max: 14, need: true, says: true}}}
+      title: {type: text, max: 24, need: true, says: true}
+      line: {type: text, max: 32, says: true}
+    beats:
+      open: {need: true, after: 0.3, before: 2.8, means: the first layer lifts off, sound: whoosh}
+      layer2: {after: 0.6, before: 2.3, means: "the second (left out: every third of a second)", sound: click}
+      layer3: {after: 0.9, before: 2.0, means: the third, sound: click}
+      layer4: {after: 1.2, before: 1.7, means: the fourth, sound: click}
+      layer5: {after: 1.5, before: 1.4, means: the fifth, sound: click}
+      layer6: {after: 1.8, before: 1.1, means: the sixth, sound: click}
+      title: {after: 2.2, before: 1.6, means: the title builds, sound: tick}
+
+  toy-soldiers:
+    name: Toy Soldiers
+    shows: two teams of glossy toy figures at their tables in a little diorama; a sign springs up over the front team, then one back-team figure hops to its table, a black box lights up and the answer springs out
+    best_for: two sides set against each other - who can and who can't, who is hit and who is spared, which one wins, a choice between two
+    not_for: one side only
+    seconds: [3.6, 8]
+    slots:
+      front: {type: object, need: true, fields: {color: {type: one_of, need: true, of: [red, blue, green, orange, purple, white]}, name: {type: text, max: 12, says: true}, icon: {type: one_of, need: true, of: [no-entry, cross, check, arrow, question, bang, star, lock]}}, means: "the near team and the sign over it"}
+      back: {type: object, need: true, fields: {color: {type: one_of, need: true, of: [red, blue, green, orange, purple, white]}, name: {type: text, max: 12, says: true}}, means: the far team, another colour}
+      reveal: {type: one_of, need: true, of: [no-entry, cross, check, arrow, question, bang, star, lock], means: what springs out of the box}
+    beats:
+      sign: {need: true, after: 0.2, before: 2.8, means: the sign springs up over the front team, sound: pop}
+      reveal: {need: true, after: 2.1, before: 1.35, means: the box lights up and the answer springs out, sound: ding}
+
+  pencil-blueprint:
+    name: Pencil to Blueprint
+    shows: a pencil sketch of an object on graph paper; ink floods it into a white-on-blue technical drawing, its measurements draw in and tick up, and a label rises
+    best_for: how a thing is designed or built, its real measurements, a plan on paper
+    not_for: living things
+    seconds: [3.8, 8]
+    slots:
+      object: {type: thing, need: true, own: [ship, rocket, bridge, tower, wall], means: "what is drawn; the first five are detailed drawings (ship: an old sailing warship; wall: a sea wall)"}
+      dims:
+        type: list
+        min: 1
+        max: 3
+        need: true
+        of: {type: object, fields: {at: {type: text, max: 8, need: true}, value: {type: number, need: true, says: true}, unit: {type: text, max: 5, need: true}, decimals: {type: number}}}
+        means: "at - ship: height, length, angle; rocket: height, width, angle; bridge: span, height; tower: height, width; wall: height, width, angle; anything else: height, width"
+      label: {type: text, max: 26, need: true, says: true, means: 2 to 5 words}
+    beats:
+      ink: {need: true, after: 0.9, before: 2.4, means: the ink floods in, sound: whoosh}
+      dims: {after: 1.5, before: 1.8, means: the measurements draw in, sound: draw}
+      label: {after: 1.9, before: 1.3, means: the label rises, sound: tick}

@@ -1,0 +1,176 @@
+# Posting in the cloud: one stored Short a day at 18:00 India time, on YouTube and Instagram (python tools/post/jobs.py post).
+# Nothing is made here: the Shorts are made on the laptop and wait on the shelf (tools/post/shelf.py).
+#
+# The clock. GitHub's own timer starts runs hours late (measured 2026-12-21: 250 minutes in the typical case), so each
+# posting time has its alarm: a run that waits inside GitHub on an environment's wait timer (wait-1h ... wait-24h, made
+# by tools/post/alarm.py; free, and no machine runs meanwhile) and wakes 30 to 90 minutes before. Every run, when it's
+# done, sets the alarm for the next posting time if nobody has. The timer below starts a few extra runs a day: they
+# catch what an alarm missed, and set the alarm again if the chain ever broke.
+#
+# Keys come from the repository's secrets, only to the step that posts. The PAUSED variable, or the dashboard's Pause,
+# stops posting; the alarms go on ticking so that Resume needs nothing else.
+name: Post
+
+run-name: ${{ inputs.at && format('Post at {0}', inputs.at) || 'Post check' }}
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: "How long to wait first: now, or 1h to 24h"
+        default: "now"
+      at:
+        description: "The posting time this alarm is for (UTC, like 2026-12-28T12:30:00Z)"
+        default: ""
+
+permissions: {}
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    environment: wait-${{ inputs.wait || 'now' }}
+    timeout-minutes: 240  # (a run ends by itself after 175 minutes, and usually within two)
+    permissions:
+      contents: read  # the code, and the shelf's files
+    outputs:
+      next: ${{ steps.post.outputs.next }}
+      tell: ${{ steps.post.outputs.tell }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-post.txt
+
+      - name: Install (exactly the files that are listed, by their hashes; no key on the machine yet)
+        timeout-minutes: 10
+        run: |
+          pip install --require-hashes --only-binary :all: -r requirements-post.txt
+
+      - name: Post
+        id: post
+        env:
+          PYTHONUNBUFFERED: "1"
+          PAUSED: ${{ vars.PAUSED }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REELS_KEY: ${{ secrets.REELS_KEY }}  # unlocks the shelf's files
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}  # (read only: fetches the shelf's files)
+        run: python tools/post/jobs.py post --wait 100
+
+  alarm:
+    # The next posting time's alarm. The only job that may start runs; it has no code of ours and none of the keys.
+    needs: post
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # starts the next run
+    steps:
+      - name: Set the next alarm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEXT: ${{ needs.post.outputs.next }}
+          THIS: ${{ inputs.at }}
+          WAITED: ${{ inputs.wait }}
+          POST_AT_UTC: "12:30"  # 18:00 in India (schedule.post_at in config/channel.yaml), if the run couldn't say
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+
+          # A wait that didn't happen (its environment is missing) must not start the next run at once, and that one
+          # the next, without end.
+          if [[ "$WAITED" =~ ^([0-9]+)h$ ]]; then
+            began=$(date -u -d "$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at)" +%s)
+            if (( now - began < BASH_REMATCH[1] * 3600 - 600 )); then
+              echo "::error::The alarm of $WAITED didn't wait. Run: python tools/post/alarm.py setup"
+              exit 1
+            fi
+          fi
+
+          if [[ ! "$NEXT" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:00Z$ ]]; then
+            NEXT="$(date -u +%F)T$POST_AT_UTC:00Z"
+            if (( $(date -u -d "$NEXT" +%s) < now + 300 )); then NEXT=$(date -u -d "$NEXT + 1 day" +%FT%TZ); fi
+          fi
+          if [ "$NEXT" = "$THIS" ]; then  # (this alarm's run ended early: posting is paused, or it failed)
+            NEXT=$(date -u -d "$NEXT + 1 day" +%FT%TZ)
+          fi
+
+          set=$(gh run list --workflow post.yml --limit 60 --json databaseId,displayTitle,status --jq \
+            "[.[] | select(.status != \"completed\" and .displayTitle == \"Post at $NEXT\" and .databaseId != $GITHUB_RUN_ID)] | length")
+          if [ "$set" != "0" ]; then
+            echo "The alarm for $NEXT is set already"
+          else
+            hours=$(( ($(date -u -d "$NEXT" +%s) - 1800 - now) / 3600 ))
+            if (( hours > 24 )); then hours=24; fi
+            if (( hours < 1 )); then wait=now; else wait="${hours}h"; fi
+            gh workflow run post.yml -f wait="$wait" -f at="$NEXT"
+            echo "The alarm for $NEXT is set: $wait"
+          fi
+
+      - name: Keep GitHub's timer switched on (it stops after 60 days without a commit)
+        if: ${{ github.event_name == 'schedule' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/post.yml/enable"
+
+  tell:
+    # What you should know becomes an issue assigned to you, so GitHub emails it. (A run's own failure email would only
+    # reach whoever started it, and an alarm's run is started by GitHub itself.) The same title still open: a comment.
+    needs: post
+    if: ${{ !cancelled() && (needs.post.outputs.tell || needs.post.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write  # writes to you
+    steps:
+      - name: Tell you
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TELL: ${{ needs.post.outputs.tell }}
+          FAILED: ${{ needs.post.result == 'failure' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mine=$(gh issue list --state open --author "app/github-actions" --limit 50 --json number,title,updatedAt)
+          open() { jq -r --arg t "$1" '[.[] | select(.title == $t)][0] // empty' <<<"$mine"; }
+          write() {
+            local there; there=$(open "$1")
+            if [ -n "$there" ]; then
+              gh issue comment "$(jq .number <<<"$there")" --body "$2"
+            else
+              gh issue create --title "$1" --body "$2" --assignee "$GITHUB_REPOSITORY_OWNER"
+              mine=$(gh issue list --state open --author "app/github-actions" --limit 50 --json number,title,updatedAt)
+            fi
+          }
+
+          if [ -n "$TELL" ]; then
+            while IFS= read -r one; do
+              write "$(jq -r .title <<<"$one")" "$(jq -r .text <<<"$one")"
+            done < <(jq -c '.[]' <<<"$TELL")
+          fi
+
+          if [ "$FAILED" = "true" ]; then
+            title="⚠️ The posting run failed"
+            last=$(open "$title" | jq -r '.updatedAt // empty')
+            if [ -z "$last" ] || (( $(date -u +%s) - $(date -u -d "$last" +%s) > 86400 )); then  # (once a day)
+              write "$title" "The run that posts the Shorts stopped with an error: $RUN
+          What's on YouTube already still goes public at its time. The next run tries again; if this comes back, open Claude Code and ask what's wrong."
+            fi
+          fi

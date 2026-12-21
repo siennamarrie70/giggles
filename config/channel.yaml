@@ -1,59 +1,33 @@
-# Channel settings read by the agents. Edit here or in the dashboard's Settings page.
+# Channel settings. The cloud reads this file from GitHub, so a change here counts there after the next push; the two
+# switches (posting, Reels) are in the database instead, so the dashboard changes them everywhere at once.
 
 channel:
-  name: "Paws & Giggles"     # shown on the dashboard and the public /about and /privacy pages (never in the videos)
+  name: "The What If Universe"  # the YouTube channel's name, for the dashboard and the public /about and /privacy pages
   contact_email: ""          # shown on the public /about and /privacy pages; optional
 
 schedule:
-  timezone: "Asia/Kolkata"   # the clock the posting time and the morning run are on
-  ahead: true                # make the next story as soon as its slot is free (the story before it is public), when the
-                             # free quotas allow (tools/jobs.py quota_short), between Gemini's daily renewal (13:30 in
-                             # India) and midnight (story_window); false: the morning run makes the day's story
-  stories_ahead: 4           # (ahead on) videos kept ready ahead: 4 = about two days' videos made or on their way, so one
-                             # that gets stuck has time before its slot could go empty; 1 = only the next one
-  make_at: "07:00"           # (ahead off) the morning run that makes the day's videos (at least an hour before the first)
+  # One Short a day goes public at post_at on this time zone's clock, on YouTube and as an Instagram Reel.
+  # `python tools/slots.py` lists the next ones. The cloud's alarm has the same time in UTC (POST_AT_UTC in
+  # .github/workflows/post.yml): change both together (the test suite checks that they match).
+  timezone: "Asia/Kolkata"
+  post_at: "18:00"
 
-series:                      # the channel (your idea since 2026-11-15): motivation stories drawn in code in your One
-                             # Habit Away look (since 2026-12-01), their people talking in bubbles (no narrator since
-                             # 2026-11-19). Since 2026-11-23 (your plan) in two kinds: Shorts of 45-90 seconds, upright, on
-                             # YouTube Shorts and Instagram Reels; and long stories of 3-5 minutes on YouTube (your script
-                             # writer's SHORT and MEDIUM since 2026-12-02; tools/slots.py, workflows/produce_long.md)
-  cycle:                     # the posting plan: two Shorts a night for short_days nights, then a night with one long
-                             # story, then round again
-    start: "2026-11-24"      # the first night of Shorts (your word, 2026-11-24: 24, 25, 26 Shorts, 27 the long story); every night before it has
-                             # one long story (the stories made before the plan)
-    short_days: 6            # nights of Shorts before each long story's night (the stickman plan: 6 + 1 = a week)
-    shorts_at: ["21:00", "03:00"]  # each night's Shorts in order (03:00: the same night, after midnight); each one also
-                             # goes up on Instagram as a Reel at its time
-    long_at: "21:00"         # the long story's time (YouTube only: no short version, no Reel)
-  short_after_hours: 3       # (stories made before the plan) their short version went public as a Short this long after them
-  minutes: [3, 5]            # how long a long story runs (the Story writer aims inside this)
-  short_minutes: [0.58, 0.92]  # how long a Short runs (35-55 seconds: the stickman plan, 2026-12-11)
-  repeat_after_days: 14      # a topic isn't used again within this many days
-  themes:                    # the topics Agent 1 picks from (the stickman plan, 2026-12-11): battles (a habit or doubt from
-                             # vices, answered with a virtue) and lessons, in turn
-    vices: ["lust", "laziness", "ego", "envy", "comfort", "procrastination", "anger", "self-pity", "the phone", "fear",
-            "greed", "jealousy", "arrogance"]
-    virtues: ["discipline", "obsession", "patience", "silence", "consistency", "sacrifice", "solitude", "focus", "courage",
-              "self-respect"]
-    lessons: ["overthinking", "comparing yourself", "fear of failure", "starting over", "loneliness", "people-pleasing",
-              "rejection", "regret", "wasted time", "small steps", "saying no", "criticism", "patience with yourself"]
-  category_id: "1"           # Film & Animation
-  language: "en"
-  hashtags: ["#motivation", "#stickman", "#animation"]
-  narrator:                  # (not used since 2026-11-19: the films are silent) the voice that told the stories: Gemini's
-                             # text-to-speech (free tier); kept so going back is easy
-    name: "Algieba"          # Algieba, Umbriel, Achird or Sadaltager (your pick, 2026-11-16: Algieba, from style test 2)
-    model: "gemini-3.8-flash-lite-tts"  # the model you heard him on (the other one reads him when its readings are used up)
-    style: >-
-      A calm, warm man in his fifties, like a kind mentor telling a story late at night: unhurried, gentle and hopeful,
-      with soft natural pauses. Never dramatic, never theatrical, never cheerful.
-    deeper: 0                # 0, 1 or 2 semitones lower
+voice:                       # the narrator's voice: Gemini's text-to-speech (free tier)
+  name: "Puck"               # one of Gemini's lively male voices (chosen 2026-12-18)
+  model: "gemini-3.8-flash-tts"
+  style: >-
+    A high-energy young American YouTube host: upbeat and excited, a big smile in his voice, clear and punchy, never shouting; he can't
+    wait to tell you something he just found out.
+  deeper: 0                  # his natural pitch (0, 1 or 2 semitones lower)
 
-# The music: every full-length track in assets/music/full/ (the dashboard's Music page), one a story, low from the
-# first second, lifting at his realization; credited in the description (assets/music/tracks.yaml).
+music:
+  volume: 1.3                # the music under the voice (0 = none); it dips while he speaks
 
-instagram:                   # Reels: each Short on your Instagram too (connect it on the dashboard's Channels page)
-  enabled: true              # true: each Short also goes up as a Reel at its time
-  send: "link"               # upload: this computer sends the video (Instagram drops some, tried again over hours);
-                             # link: Instagram fetches it from a temporary link (Cloudflare's quick tunnel, tools/tunnel.py)
+metadata:
+  category_id: '27'          # Education
+  language: en
+
+instagram:
+  enabled: true              # Reels, until the dashboard's switch is used for the first time
+  send: "link"               # link: Instagram fetches the video from a temporary link (Cloudflare's quick tunnel,
+                             # tools/post/tunnel.py), and it's sent if that fails; upload: always sent

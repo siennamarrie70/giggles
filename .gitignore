@@ -16,5 +16,13 @@ __pycache__/
 .venv/
 venv/
 
-# Database snapshots (personal data, kept out of git)
-backups/
+# Your older things: database copies (personal data), old prompts and code. Kept on this laptop only
+archive/
+
+# Your looks: the example GIFs and your descriptions of them (kept on this laptop only, never in git)
+references/
+
+# The animation engine's downloads and renders (motion/)
+motion/node_modules/
+motion/out/
+motion/.bundle/

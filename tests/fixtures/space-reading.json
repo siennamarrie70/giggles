@@ -1,0 +1,705 @@
+{
+ "wav": ".tmp\\whatif\\step5\\space.wav",
+ "seconds": 58.717,
+ "match": 0.979,
+ "likeness": {
+  "pitch": -1.31,
+  "timbre": 0.169,
+  "his": true,
+  "why": null,
+  "nudged": 2.0
+ },
+ "rushed": [],
+ "heard": "What if Earth stopped spinning for just one second? At the equator, you're moving east at about 1 ,675 kilometers an hour. Gravity holds you down, roughly 290 times stronger than that outward pull. Then, beneath your feet, the ground slams to a stop. In that first instant, you and every car keep flying east. Within a second, the air roars past in a supersonic wall. That's over four times the strongest non -tornadic wind gust on record. Far weaker tornado winds once ripped asphalt straight off a road. By the end, the ground falls 465 meters behind you, yet at the poles, you barely feel a thing because spin stops there. Suddenly, Earth restarts, and sloshing oceans could slam eastward onto coastlines. Those waves could echo a past mega tsunami that hit 524 meters up. Where would you rather stand the equator or the poles?",
+ "lines": [
+  {
+   "start": 0.0,
+   "end": 3.103,
+   "words": [
+    [
+     0.0,
+     "What"
+    ],
+    [
+     0.16,
+     "if"
+    ],
+    [
+     0.34,
+     "Earth"
+    ],
+    [
+     0.62,
+     "stopped"
+    ],
+    [
+     1.2,
+     "spinning"
+    ],
+    [
+     1.56,
+     "for"
+    ],
+    [
+     1.82,
+     "just"
+    ],
+    [
+     2.12,
+     "one"
+    ],
+    [
+     2.6,
+     "second?"
+    ]
+   ],
+   "text": "What if Earth stopped spinning for just one second?",
+   "pace": 2.9,
+   "tempo": 0.915
+  },
+  {
+   "start": 3.554,
+   "end": 9.037,
+   "words": [
+    [
+     3.554,
+     "At"
+    ],
+    [
+     3.64,
+     "the"
+    ],
+    [
+     3.78,
+     "equator,"
+    ],
+    [
+     4.42,
+     "you're"
+    ],
+    [
+     4.52,
+     "moving"
+    ],
+    [
+     4.8,
+     "east"
+    ],
+    [
+     5.14,
+     "at"
+    ],
+    [
+     5.34,
+     "about"
+    ],
+    [
+     6.37,
+     "1,675"
+    ],
+    [
+     7.4,
+     "kilometers"
+    ],
+    [
+     8.24,
+     "an"
+    ],
+    [
+     8.58,
+     "hour."
+    ]
+   ],
+   "text": "At the equator, you're moving east at about 1,675 kilometers an hour.",
+   "pace": 3.1,
+   "tempo": 0.985
+  },
+  {
+   "start": 9.277,
+   "end": 14.377,
+   "words": [
+    [
+     9.277,
+     "Gravity"
+    ],
+    [
+     9.58,
+     "holds"
+    ],
+    [
+     9.98,
+     "you"
+    ],
+    [
+     10.14,
+     "down,"
+    ],
+    [
+     11.06,
+     "roughly"
+    ],
+    [
+     11.09,
+     "290"
+    ],
+    [
+     11.94,
+     "times"
+    ],
+    [
+     12.42,
+     "stronger"
+    ],
+    [
+     12.94,
+     "than"
+    ],
+    [
+     13.36,
+     "that"
+    ],
+    [
+     13.54,
+     "outward"
+    ],
+    [
+     13.96,
+     "pull."
+    ]
+   ],
+   "text": "Gravity holds you down, roughly 290 times stronger than that outward pull.",
+   "pace": 2.75,
+   "tempo": 1.0
+  },
+  {
+   "start": 14.617,
+   "end": 18.177,
+   "words": [
+    [
+     14.617,
+     "Then,"
+    ],
+    [
+     15.18,
+     "beneath"
+    ],
+    [
+     15.5,
+     "your"
+    ],
+    [
+     15.74,
+     "feet,"
+    ],
+    [
+     16.26,
+     "the"
+    ],
+    [
+     16.4,
+     "ground"
+    ],
+    [
+     16.74,
+     "slams"
+    ],
+    [
+     17.4,
+     "to"
+    ],
+    [
+     17.68,
+     "a"
+    ],
+    [
+     17.8,
+     "stop."
+    ]
+   ],
+   "text": "Then, beneath your feet, the ground slams to a stop.",
+   "pace": 2.81,
+   "tempo": 1.0
+  },
+  {
+   "start": 18.417,
+   "end": 22.346,
+   "words": [
+    [
+     18.417,
+     "In"
+    ],
+    [
+     18.52,
+     "that"
+    ],
+    [
+     18.7,
+     "first"
+    ],
+    [
+     19.02,
+     "instant,"
+    ],
+    [
+     19.82,
+     "you"
+    ],
+    [
+     20.04,
+     "and"
+    ],
+    [
+     20.28,
+     "every"
+    ],
+    [
+     20.7,
+     "car"
+    ],
+    [
+     21.02,
+     "keep"
+    ],
+    [
+     21.3,
+     "flying"
+    ],
+    [
+     21.86,
+     "east."
+    ]
+   ],
+   "text": "In that first instant, you and every car keep flying east.",
+   "pace": 2.8,
+   "tempo": 1.051
+  },
+  {
+   "start": 22.586,
+   "end": 26.515,
+   "words": [
+    [
+     22.586,
+     "Within"
+    ],
+    [
+     22.76,
+     "a"
+    ],
+    [
+     22.92,
+     "second,"
+    ],
+    [
+     23.34,
+     "the"
+    ],
+    [
+     23.46,
+     "air"
+    ],
+    [
+     23.8,
+     "roars"
+    ],
+    [
+     24.42,
+     "past"
+    ],
+    [
+     24.8,
+     "in"
+    ],
+    [
+     25.04,
+     "a"
+    ],
+    [
+     25.18,
+     "supersonic"
+    ],
+    [
+     26.06,
+     "wall."
+    ]
+   ],
+   "text": "Within a second, the air roars past in a supersonic wall.",
+   "pace": 2.8,
+   "tempo": 1.016
+  },
+  {
+   "start": 26.755,
+   "end": 31.04,
+   "words": [
+    [
+     26.755,
+     "That's"
+    ],
+    [
+     27.44,
+     "over"
+    ],
+    [
+     27.62,
+     "four"
+    ],
+    [
+     27.98,
+     "times"
+    ],
+    [
+     28.34,
+     "the"
+    ],
+    [
+     28.56,
+     "strongest"
+    ],
+    [
+     28.96,
+     "non-tornadic"
+    ],
+    [
+     29.94,
+     "wind"
+    ],
+    [
+     30.1,
+     "gust"
+    ],
+    [
+     30.3,
+     "on"
+    ],
+    [
+     30.6,
+     "record."
+    ]
+   ],
+   "text": "That's over four times the strongest non-tornadic wind gust on record.",
+   "pace": 2.8,
+   "tempo": 1.041
+  },
+  {
+   "start": 31.28,
+   "end": 35.21,
+   "words": [
+    [
+     31.28,
+     "Far"
+    ],
+    [
+     31.52,
+     "weaker"
+    ],
+    [
+     31.98,
+     "tornado"
+    ],
+    [
+     32.36,
+     "winds"
+    ],
+    [
+     32.72,
+     "once"
+    ],
+    [
+     33.02,
+     "ripped"
+    ],
+    [
+     33.28,
+     "asphalt"
+    ],
+    [
+     33.88,
+     "straight"
+    ],
+    [
+     34.5,
+     "off"
+    ],
+    [
+     34.74,
+     "a"
+    ],
+    [
+     34.88,
+     "road."
+    ]
+   ],
+   "text": "Far weaker tornado winds once ripped asphalt straight off a road.",
+   "pace": 2.8,
+   "tempo": 1.0
+  },
+  {
+   "start": 35.45,
+   "end": 39.45,
+   "words": [
+    [
+     35.45,
+     "By"
+    ],
+    [
+     35.54,
+     "the"
+    ],
+    [
+     35.66,
+     "end,"
+    ],
+    [
+     36.26,
+     "the"
+    ],
+    [
+     36.32,
+     "ground"
+    ],
+    [
+     36.6,
+     "falls"
+    ],
+    [
+     36.9,
+     "465"
+    ],
+    [
+     37.8,
+     "meters"
+    ],
+    [
+     38.5,
+     "behind"
+    ],
+    [
+     39.14,
+     "you."
+    ]
+   ],
+   "text": "By the end, the ground falls 465 meters behind you.",
+   "pace": 3.25,
+   "tempo": 1.0
+  },
+  {
+   "start": 39.69,
+   "end": 43.82,
+   "words": [
+    [
+     39.69,
+     "Yet"
+    ],
+    [
+     39.88,
+     "at"
+    ],
+    [
+     40.12,
+     "the"
+    ],
+    [
+     40.28,
+     "poles,"
+    ],
+    [
+     41.0,
+     "you"
+    ],
+    [
+     41.04,
+     "barely"
+    ],
+    [
+     41.4,
+     "feel"
+    ],
+    [
+     41.76,
+     "a"
+    ],
+    [
+     41.94,
+     "thing"
+    ],
+    [
+     42.18,
+     "because"
+    ],
+    [
+     42.64,
+     "spin"
+    ],
+    [
+     43.02,
+     "stops"
+    ],
+    [
+     43.46,
+     "there."
+    ]
+   ],
+   "text": "Yet at the poles, you barely feel a thing because spin stops there.",
+   "pace": 3.15,
+   "tempo": 1.0
+  },
+  {
+   "start": 44.42,
+   "end": 49.243,
+   "words": [
+    [
+     44.42,
+     "Suddenly,"
+    ],
+    [
+     45.1,
+     "Earth"
+    ],
+    [
+     45.24,
+     "restarts,"
+    ],
+    [
+     46.18,
+     "and"
+    ],
+    [
+     46.36,
+     "sloshing"
+    ],
+    [
+     46.86,
+     "oceans"
+    ],
+    [
+     47.24,
+     "could"
+    ],
+    [
+     47.48,
+     "slam"
+    ],
+    [
+     47.98,
+     "eastward"
+    ],
+    [
+     48.5,
+     "onto"
+    ],
+    [
+     48.76,
+     "coastlines."
+    ]
+   ],
+   "text": "Suddenly, Earth restarts, and sloshing oceans could slam eastward onto coastlines.",
+   "pace": 2.28,
+   "tempo": 1.13
+  },
+  {
+   "start": 49.483,
+   "end": 55.143,
+   "words": [
+    [
+     49.483,
+     "Those"
+    ],
+    [
+     50.3,
+     "waves"
+    ],
+    [
+     50.64,
+     "could"
+    ],
+    [
+     50.88,
+     "echo"
+    ],
+    [
+     51.24,
+     "a"
+    ],
+    [
+     51.42,
+     "past"
+    ],
+    [
+     52.0,
+     "megatsunami"
+    ],
+    [
+     52.58,
+     "that"
+    ],
+    [
+     52.9,
+     "hit"
+    ],
+    [
+     53.08,
+     "524"
+    ],
+    [
+     54.32,
+     "meters"
+    ],
+    [
+     54.76,
+     "up."
+    ]
+   ],
+   "text": "Those waves could echo a past megatsunami that hit 524 meters up.",
+   "pace": 2.65,
+   "tempo": 1.0
+  },
+  {
+   "start": 55.383,
+   "end": 58.467,
+   "words": [
+    [
+     55.383,
+     "Where"
+    ],
+    [
+     55.54,
+     "would"
+    ],
+    [
+     55.76,
+     "you"
+    ],
+    [
+     56.04,
+     "rather"
+    ],
+    [
+     56.3,
+     "stand,"
+    ],
+    [
+     56.74,
+     "the"
+    ],
+    [
+     57.26,
+     "equator"
+    ],
+    [
+     57.7,
+     "or"
+    ],
+    [
+     58.16,
+     "the"
+    ],
+    [
+     58.3,
+     "poles?"
+    ]
+   ],
+   "text": "Where would you rather stand, the equator or the poles?",
+   "pace": 3.24,
+   "tempo": 0.879
+  }
+ ]
+}
