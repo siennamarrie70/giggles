@@ -109,6 +109,7 @@ def case_store_refuses():
     changed = w.short(5)
     (changed / "reel.mp4").write_bytes(b"reel changed")
     raises(shelf.ShelfError, lambda: shelf.store([changed], quiet), "Instagram copy changed")
+    raises(shelf.ShelfError, lambda: shelf.store([w.short(8, lines=[{"text": "What if?"}])], quiet), "aren't the sentences")
     lost = w.short(6)
     (lost / "wide.jpg").unlink()
     raises(shelf.ShelfError, lambda: shelf.store([lost], quiet), "wide.jpg is missing")

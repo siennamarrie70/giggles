@@ -83,7 +83,7 @@ def rows(min_age: timedelta = MIN_AGE) -> list[dict]:
         n, plan = numbers.get(v["youtube_id"]), v["plan"]
         if n:
             brief = plan.get("brief") or {}
-            opening = ((plan.get("script") or {}).get("lines") or [{"text": ""}])[0]["text"]
+            opening = str(((plan.get("script") or {}).get("lines") or [""])[0])  # (its first sentence)
             out.append({"id": v["id"], "title": (plan.get("metadata") or {}).get("title") or brief.get("question") or f"#{v['id']}",
                         "publish_at": v["publish_at"], "youtube_id": v["youtube_id"], "reel": (plan.get("instagram") or {}).get("url"),
                         "views": n["views"] or 0, "likes": n["likes"] or 0, "comments": n["comments"] or 0,

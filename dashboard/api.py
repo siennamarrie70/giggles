@@ -510,7 +510,7 @@ def _short_json(row: dict, live: dict | None = None) -> dict:
             "kind": (plan.get("brief") or {}).get("family"), "status": row["status"], "slot": row["slot"], "publish_at": row["publish_at"],
             "stored_at": row["created_at"], "seconds": made.get("seconds"), "music": plan.get("music"), "lufs": made.get("lufs"),
             "description": meta.get("description"), "caption": meta.get("caption"), "tags": meta.get("tags"),
-            "lines": [line["text"] for line in (plan.get("script") or {}).get("lines") or []],
+            "lines": [str(line) for line in (plan.get("script") or {}).get("lines") or []],  # (its sentences, as he says them)
             "checked_at": (plan.get("checks") or {}).get("at"), "cover": (plan.get("thumbnail") or {}).get("small"),
             "platforms": publisher.platforms(row, live)}
 

@@ -181,6 +181,9 @@ def read(folder: Path) -> dict:
     missing = [name for name in FILES.values() if not (folder / name).exists()]
     if missing:
         raise ShelfError(f"{folder.name}: {', '.join(missing)} is missing")
+    lines = short.get("lines")
+    if not lines or not isinstance(lines, list) or not all(isinstance(x, str) and x.strip() for x in lines):
+        raise ShelfError(f"{folder.name}: its lines aren't the sentences he says (make it with tools/make/make_short.py check)")
     passed = short.get("checks") or {}
     if passed.get("passed") is not True:
         raise ShelfError(f"{folder.name}: it hasn't passed its checks ({'; '.join(passed.get('problems') or ['never checked'])[:300]})")

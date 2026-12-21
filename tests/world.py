@@ -271,7 +271,7 @@ class World:
         for name, what in shelf.FILES.items():
             (folder / what).write_bytes(f"{name} {n} ".encode() * 200)
         post = {"question": f"What if number {n}?", "look": "blue-grid", "family": "space", "title": f"What if number {n}?", "description": f"About {n}",
-                "caption": f"Caption {n} #whatif", "tags": ["what if"], "lines": [{"text": f"What if number {n}?"}], "music": "x.mp3", "made": {"seconds": 59},
+                "caption": f"Caption {n} #whatif", "tags": ["what if"], "lines": [f"What if number {n}?", "A second sentence."], "music": "x.mp3", "made": {"seconds": 59},
                 "cover_at": 1.0, "checks": {"passed": True, "problems": [], "sha256": shelf.sha256(folder / "short.mp4"),
                                             "reel_sha256": shelf.sha256(folder / "reel.mp4")}, **change}
         (folder / "post.json").write_text(json.dumps(post), encoding="utf-8")

@@ -74,7 +74,7 @@ quiet = lambda m: None  # noqa: E731
 
 
 def folder(q, look, kind, n):
-    f = w.short(n, title=f"What if {q}?", question=f"What if {q}?", look=look, family=kind, lines=[{"text": t} for t in [f"What if {q}?", *LINES[1:]]],
+    f = w.short(n, title=f"What if {q}?", question=f"What if {q}?", look=look, family=kind, lines=[f"What if {q}?", *LINES[1:]],
                 music="Echoes of Time.mp3", made={"seconds": 57.93, "lufs": -14.2},
                 description=f"What if {q}? A question, the facts we have, and what could happen next.\n\nSources: NASA, NOAA.\nMusic: Echoes of Time, Kevin MacLeod (CC BY 4.0)",
                 caption=f"What if {q}? \U0001F30D #whatif #science", tags=["what if", "science", kind])
