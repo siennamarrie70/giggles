@@ -1,15 +1,20 @@
 """
 The web app: the dashboard (dashboard/) at /, behind its sign-in page (/login) when it has a username and
-password (always on Vercel), and the public About and Privacy pages Google requires (pages/) at /about and
-/privacy. It shows and steers; it makes and posts nothing by itself: Claude makes the Shorts
-(workflows/weekly_shorts.md) and GitHub Actions posts them (.github/workflows/post.yml).
+password (always on Vercel), and the public About and Privacy pages Google
+requires (pages/) at /about and /privacy. It can run on Vercel to show the dashboard; the Shorts
+themselves are made by the morning run on GitHub Actions (.github/workflows/morning.yml), because
+one Short needs more time and memory than a Vercel function has.
 
 Run it on your computer:
-    .venv/Scripts/python app.py
-then open http://localhost:8000. On Vercel it's the same page, for your phone.
+    .venv/Scripts/python -m uvicorn app:app --port 8000
+then open http://localhost:8000. While it runs with the database on this computer, it also
+runs the morning run itself (dashboard/api.py), so the channel posts without GitHub too.
 
-/api/health needs `Authorization: Bearer <CRON_SECRET>` (any request without it gets a 401) and says whether
-the deployment has its settings file and its keys (never the keys themselves).
+/api/health needs `Authorization: Bearer <CRON_SECRET>` (any request without it gets a 401) and
+checks the deployment has its config, fonts, world and satellite maps, the Professor's drawings,
+music, the footage keys and a working ffmpeg (the dashboard alone, on Vercel, has none). The old
+/api/cron/<job> (Vercel's schedule, retired 2026-10-26) is gone: nothing used it, and with the
+secret it could have started a run beside the real one on GitHub.
 
 Every answer carries SECURITY_HEADERS: no other site may show these pages in a frame (one could
 otherwise lay its own page over the dashboard's buttons and have you press them), the page may load
@@ -20,7 +25,9 @@ text is shown without secrets (common.redact).
 """
 
 import hmac
+import subprocess
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psycopg
@@ -34,8 +41,12 @@ ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
 
 import db  # noqa: E402
-from common import ON_VERCEL, env, is_true, load_config, redact  # noqa: E402
-from dashboard.api import router as dashboard, sign_in  # noqa: E402
+import infographics  # noqa: E402
+import jobs  # noqa: E402
+import lipsync  # noqa: E402
+import short_render  # noqa: E402
+from common import ASSETS_DIR, ON_VERCEL, env, load_config, redact  # noqa: E402
+from dashboard.api import router as dashboard, sign_in, start_autopilot_loop  # noqa: E402
 from pages.routes import router as public_pages  # noqa: E402
 
 SECURITY_HEADERS = {
@@ -93,7 +104,14 @@ class OneConnection:
             await self.inner(scope, receive, send)
 
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if not ON_VERCEL:
+        start_autopilot_loop()
+    yield
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(SecurityHeaders)
 app.add_middleware(OneConnection)
 app.include_router(public_pages)
@@ -125,20 +143,21 @@ def _check_secret(authorization: str | None) -> None:
 @app.get("/api/health")
 def health(authorization: str | None = Header(default=None)):
     _check_secret(authorization)
+    try:
+        ffmpeg = subprocess.run([short_render.ffmpeg_exe(), "-version"], capture_output=True, text=True, timeout=30)
+        found = ffmpeg.stdout.splitlines()[0] if ffmpeg.returncode == 0 else ffmpeg.stderr[-300:]
+    except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as e:  # (the dashboard alone has none)
+        found = f"none here ({type(e).__name__})"
     return {
         "config": bool(load_config().get("channel")),
-        "keys": {k: bool(env(k)) for k in ("DATABASE_URL", "YOUTUBE_REFRESH_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "TELEGRAM_BOT_TOKEN")},
-        "paused": is_true("PAUSED"),
+        "fonts": all(f.exists() for f in (short_render.FONT_PATH, infographics.HEAD_FONT, infographics.BODY_FONT)),
+        "world_map": infographics.MAP_FILE.exists(),
+        "satellite_map": (ASSETS_DIR / "maps" / "bluemarble.jpg").exists(),
+        "host": (ASSETS_DIR / "host" / "rig.json").exists(),
+        "music_tracks": len(short_render.music_tracks()),
+        "lipsync": lipsync.ready(),
+        "ffmpeg": found,
+        "keys": {k: bool(env(k)) for k in ("GEMINI_API_KEY", "PEXELS_API_KEY", "PIXABAY_API_KEY", "YOUTUBE_REFRESH_TOKEN",
+                                           "DATABASE_URL", "TELEGRAM_BOT_TOKEN")},
+        "paused": jobs.is_true("PAUSED"),
     }
-
-
-def main() -> None:
-    """The dashboard on this computer, at http://localhost:8000. It loads new code by itself when a file changes."""
-    import uvicorn
-
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True, app_dir=str(ROOT),
-                reload_dirs=[str(ROOT / name) for name in ("dashboard", "tools", "pages")])
-
-
-if __name__ == "__main__":
-    main()

@@ -1,0 +1,12 @@
+# What making the videos needs on top of the dashboard's requirements.txt, chosen by hand. This computer installs
+# this file (pip install -r requirements-worker.in); the cloud installs requirements-worker.txt, made from it with every
+# package it brings at one exact version and each file's hash. Vercel installs requirements.txt alone (its size limit).
+-r requirements.txt
+av==19.1.0  # (comes with faster-whisper; 19.0.1 was withdrawn: memory corruption decoding some audio)
+ctranslate2==4.8.2
+faster-whisper==1.2.1
+filelock==4.3.0  # (comes with faster-whisper; 4.2.x and older have known security flaws: 30 advisories of 2026-12-04)
+imageio-ffmpeg==0.6.0
+onnxruntime==1.31.0
+opencv-python-headless==4.14.0.94
+trafilatura==2.3.1

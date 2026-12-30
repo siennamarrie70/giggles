@@ -1,47 +1,39 @@
-# What if…? · one Short a day at 18:00
+# The Professor's cases: the folder's map
 
-Seven "What if…?" Shorts are made once a week on a laptop, checked, and stored. The cloud then posts one a day at 18:00
-India time, on YouTube and Instagram, with the laptop off.
+A YouTube Shorts channel that runs itself for $0: three Shorts a day (09:00, 13:00 and 17:00 India time), each a
+75-second mystery told by the Professor over drawn scenes and real photos. YouTube only. Seven agents make each
+Short in order; GitHub Actions runs them every morning, and a dashboard shows and controls everything.
 
-```
-THE LAPTOP, once a week                          THE CLOUD, every day
-tools/make  →  tests its own work  →  tools/post/shelf.py  →  tools/post/jobs.py  →  YouTube + Instagram
-```
+## How it runs
+- **Every morning at 07:00** (06:55 on GitHub's clock) `.github/workflows/morning.yml` makes the day's three Shorts
+  one after another (`python tools/jobs.py morning`) and uploads each one, private, timed to go public at its slot.
+  Catch-up runs at 11:25 and 15:25 make any Short the morning couldn't.
+- **The dashboard** (`.venv/Scripts/python -m uvicorn app:app --port 8000`, then http://localhost:8000, or the
+  Vercel site) shows the queue, the agents,
+  the numbers and the settings, with a pause switch.
+- **The data** is in Neon's free Postgres (`DATABASE_URL` in `.env`); without it, a local file `.tmp/ezzy.db`.
 
-## The folders
-
-| Folder | What's in it |
+## What's where
+| Folder or file | What it is |
 |---|---|
-| `workflows/` | The instructions, in plain words: `weekly_shorts.md` (a week's Shorts) and `setup_accounts.md` (accounts and keys) |
-| `tools/make/` | **Making a Short:** facts, script, voice, pictures, sound, edit, and the checks it must pass |
-| `tools/post/` | **Storing and posting:** the shelf, the daily run and its alarm, YouTube, Instagram, the numbers, messages |
-| `tools/` | What both use: settings (`common.py`), database (`db.py`), posting days (`slots.py`), ffmpeg and music (`media.py`) |
-| `motion/` | The animation engine: the 17 looks, in Remotion and three.js |
-| `assets/` | Fonts, maps, music, sounds, outlines of objects, the narrator's reference reading |
-| `config/` | `channel.yaml` (channel, posting time) and `looks.yaml` (what each look can show) |
-| `prompts/` | The looks' descriptions, locked |
-| `dashboard/`, `pages/`, `app.py` | The dashboard, the public About and Privacy pages, and the app that serves them |
-| `tests/` | Every check of the project, on a pretend YouTube and Instagram |
-| `.github/workflows/` | `post.yml`: the cloud's daily run |
+| `agents/` | The seven agents, in order: 1 `editor` (picks the case), 2 `researcher` (facts and photos), 3 `writer` (the script), 4 `animator` (voice, drawings, video, thumbnail), 5 `reviewer` (watches every video; only a pass goes on), 6 `publisher` (YouTube), 7 `analyst` (the numbers and what each agent learns). `base` is what they share |
+| `tools/` | The scripts the agents call: `jobs` (the morning run and the schedule), `slots` (the timetable), `narration` + `voiceprint` (his voice and the check that it's him), `draw` (Cloudflare's drawings), `doc_render` + `infographics` + `short_render` + `thumbnail` + `sfx` (the video), `host` + `host_prep` + `lipsync` (the Professor on screen), `depth` (photos that move), `footage` + `research_fetch` + `trends_fetch` (outside sources), `llm` (Gemini), `youtube_auth` + `youtube_upload` + `stats_pull` (YouTube), `db` + `db_copy` (the database), `kept` (Shorts kept between cloud runs), `notify` (Telegram), `text_clean`, `common`, `cloud_secrets` (copies keys from `.env` to GitHub) |
+| `dashboard/` | The dashboard's page (`index.html`, `app.js`, `app.css`, `login.html`) and its API (`api.py`) |
+| `pages/` | The public About and Privacy pages Google asks for |
+| `app.py` | Starts the dashboard and the pages (on this laptop, and on Vercel) |
+| `config/` | `channel.yaml`: every setting (schedule, case types, look, host, voice); `calendar.yaml`: dates the Editor can tie cases to |
+| `assets/` | The Professor's drawings (`host/`), his voice sample (`voices/`), fonts, music, sound effects, the world map |
+| `workflows/` | The instructions: `produce_short.md` (how a Short is made and posted), `setup_accounts.md` (the accounts and keys), `weekly_review.md` |
+| `.github/workflows/morning.yml` | The cloud's daily run |
+| `requirements*.txt` | Python packages: `requirements.txt` for the website, `requirements-worker.txt` (made from `.in`, every file's hash checked) for the run |
+| `vercel.json`, `.vercelignore` | The website on Vercel |
 
-Only on the laptop, never in git:
-
+## Only on this laptop (never in git)
 | | |
 |---|---|
-| `.env`, `credentials.json` | The keys |
-| `.tmp/` | Work in progress (`shorts/`: this week's Shorts) and caches that refill themselves |
-| `references/looks/` | The example GIFs and descriptions of the 17 looks |
-| `archive/` | Older things kept for memory: database copies, old prompts and code. Nothing uses them |
+| `.env` | Every key and password. Nothing secret is stored anywhere else |
+| `credentials.json` | Google's sign-in file for YouTube |
+| `.tmp/` | Working files, all disposable: `models/` (speech, depth and lip-sync models, downloaded once), `out/` (finished videos), the voices, research and drawings of each case |
+| `.venv/` | Python and the packages |
 
-## Everyday commands
-
-| To | Run (`.venv/Scripts/python` + …) |
-|---|---|
-| Open the dashboard at http://localhost:8000 | `app.py` |
-| See what's waiting and which days are free | `tools/post/shelf.py status` |
-| Run every check | `tests/run_all.py` |
-| Try the dashboard with a pretend week, on http://localhost:8101 | `tests/pretend_dashboard.py 8101 week` |
-
-Three lists of packages: `requirements.txt` (the dashboard), `requirements-post.txt` (the cloud's run) and
-`requirements-make.txt` (the laptop: everything). Every version is exact; the cloud's list also has each file's hash,
-so a new version there means new hashes (`pip hash`, or PyPI's own page).
+Earlier versions of the channel are kept as local git branches (`v8-...` to `v17-...`), never pushed.

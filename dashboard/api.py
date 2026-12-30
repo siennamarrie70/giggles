@@ -8,10 +8,10 @@ switched off unless DASHBOARD_USERNAME and DASHBOARD_PASSWORD are set, the passw
 With both set (on Vercel, or in .env here too) it opens only after the sign-in page (/login): a browser stays
 signed in for 30 days through a signed cookie, a new username or password signs every browser out, and ten
 wrong tries from one address and that address is refused for ten minutes.
-Nothing is made or posted by itself here: Claude makes the Shorts (tools/make/make_short.py) and the cloud posts them
-(tools/post/jobs.py). This shows the queue, the numbers and the connections, with your buttons: Post now, Stop, Delete,
-and the posting switch. What takes a while (Google's sign-in page, a Reel) runs in a background thread; the page
-asks how it's going.
+Making cases, animating and uploading run in a background thread; the page polls progress.
+While the database is on this computer, a loop here also runs the channel every minute: a due
+slot first, then keeping cases ready to post, their previews rendered, and the day's numbers
+(jobs.next_chore).
 """
 
 import asyncio
@@ -22,6 +22,7 @@ import ipaddress
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -29,25 +30,30 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from string import Template
-from urllib.parse import parse_qs, urlsplit
+from typing import Annotated
+from urllib.parse import parse_qs, quote, urlsplit
 
 from dotenv import set_key
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, HTTPException, Path as InPath, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
-import cloud_secrets
 import db
-import instagram
+import draw
+import host
 import jobs
+import lipsync
+import narration
 import notify
-import shelf
+import research_fetch
+import short_render
 import slots
+import trends_fetch
+import voiceprint
 import youtube_auth
 import youtube_upload
-import analyst
-import publisher
-from common import ON_VERCEL, ROOT, env, load_config, redact
+from agents import AGENTS, analyst, animator, editor, publisher, researcher, reviewer, writer
+from agents.base import lessons_for, playbook
+from common import ON_VERCEL, ROOT, TMP_DIR, background_priority, env, load_config, redact, tmp_path, update_config
 
 UI_DIR = Path(__file__).resolve().parent
 UI_FILES = {
@@ -56,8 +62,9 @@ UI_FILES = {
 }
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 CLIENT_FILE = ROOT / "credentials.json"
+MAX_MUSIC_BYTES = 30 * 1024 * 1024
 MAX_CLIENT_FILE = 64 * 1024     # bytes: a Google OAuth client file is well under 1 KB
-SHOWN_BACK = 14                 # days of posted Shorts on the Queue
+PREVIEW_PIECE = 2 * 1024 * 1024  # bytes of a case's video served a request
 MIN_PASSWORD = 12                # characters, at least, in the dashboard's password
 MIN_STRENGTH = 4                 # zxcvbn's score (0-4) the password needs: 4 = 10^10 guesses or more
 SESSION_COOKIE, SESSION_DAYS = "dashboard_session", 30  # a browser stays signed in this long (or until it signs out)
@@ -66,6 +73,12 @@ WRONG_ALL = 30                    # ...and from all addresses together, before s
 MAX_FORM = 8192                   # bytes, at most, in a sign-in form
 _wrong: dict[str, list[float]] = {}  # (per server instance: Vercel may run a few, so it's a brake, not a wall;
 _wrong_lock = threading.Lock()       # Vercel's firewall rate limit is the wall: workflows/setup_accounts.md step 7)
+SAFE_FILENAME = re.compile(r"[^A-Za-z0-9 ._()-]+")
+MAX_ID = 2 ** 53                  # the largest case or request number an address may name (the database's BIGINT holds
+Id = Annotated[int, InPath(ge=0, le=MAX_ID)]  # 2**63; a larger one crashed the lookup: 8th audit, 2026-12-30)
+LEGACY = {"case": "Cartoon-host version", "sketch": "Cartoon version",  # other earlier formats: the cute-animal version
+          "story": "Story version (Nov-Dec 2026)"}   # (the later looks' rows: shown, never made or posted again)
+HOST_FILES = {"base": "base.png", "sheet": "sheet.png"}  # the Professor's drawings the page may show
 SIGN_IN_SAYS = {"wrong": ("bad", "Wrong username or password."),
                 "wait": ("bad", f"Too many wrong tries from here. Try again in {WRONG_FOR // 60} minutes."),
                 "busy": ("bad", f"Sign-in is resting after many wrong tries from around the internet. Try again in "
@@ -112,7 +125,7 @@ def _too_easy(user: str, password: str) -> str | None:
     from zxcvbn import zxcvbn
 
     channel = load_config().get("channel") or {}
-    known = [user, channel.get("name"), env("INSTAGRAM_USERNAME"), env("VERCEL_GIT_REPO_SLUG"),
+    known = [user, channel.get("name"), env("VERCEL_GIT_REPO_SLUG"),
              env("VERCEL_GIT_REPO_OWNER"), "professor", "dashboard", "control room"]
     result = zxcvbn(password[:100], user_inputs=[str(w) for w in known if w])
     if result["score"] >= MIN_STRENGTH:
@@ -170,7 +183,7 @@ def _signed_in(request: Request, login: tuple[str, str]) -> bool:
 
 
 def _same_site(request: Request) -> bool:
-    """Whether a request was sent from this site's own page (as the browser says, or by the Origin it names)."""
+    """Whether a form was sent from this site's own page (as the browser says, or by the Origin it names)."""
     if site := request.headers.get("sec-fetch-site"):
         return site in ("same-origin", "none")
     origin = request.headers.get("origin")
@@ -203,18 +216,14 @@ def _wrong_try(who: str) -> None:
 def guard(request: Request) -> None:
     """Where the dashboard answers (_open_here) and, with a login, only once signed in: the page itself goes to
     /login, and its calls get a 401 that sends it there. Changes need the page's own header, which a browser won't
-    add for another website, and are refused when the browser says they come from one (so other sites can't press
-    buttons here)."""
+    add for another website (so other sites can't press buttons here)."""
     login = _open_here(request)
     if login and not _signed_in(request, login):
         if request.method == "GET" and request.url.path == "/":
             raise HTTPException(303, headers={"Location": "/login"})
         raise HTTPException(401, {"message": "You're signed out: sign in again.", "signin": True})
-    if request.method not in ("GET", "HEAD"):
-        if request.headers.get("x-dashboard") != "1":
-            raise HTTPException(403, "Missing dashboard header.")
-        if not _same_site(request):
-            raise HTTPException(403, "Only the dashboard's own page may do this.")
+    if request.method not in ("GET", "HEAD") and request.headers.get("x-dashboard") != "1":
+        raise HTTPException(403, "Missing dashboard header.")
 
 
 router = APIRouter(dependencies=[Depends(guard)])
@@ -298,18 +307,11 @@ async def _json(request: Request) -> dict:
     raw = await _body_upto(request, JSON_MOST, "The request is too big.")
     try:
         body = json.loads(raw or b"{}")
-    except ValueError:
+    except (ValueError, RecursionError):  # (RecursionError: thousands of nested brackets, 8th audit)
         raise HTTPException(422, "The request isn't JSON.") from None
     if not isinstance(body, dict):
         raise HTTPException(422, "The request isn't a JSON object.")
     return body
-
-
-def _switch(body: dict, name: str) -> bool:
-    """A switch's new position: true or false, nothing else (an empty request must never switch posting on)."""
-    if not isinstance(body.get(name), bool):
-        raise HTTPException(422, f"The request must say {name}: true or false.")
-    return body[name]
 
 
 def _local_only(what: str) -> None:
@@ -329,8 +331,8 @@ def _public(task: dict) -> dict:
 
 
 def _awake(on: bool) -> None:
-    """While a task runs, Windows doesn't put this computer to sleep (it sleeps after 5 idle minutes otherwise).
-    Per thread: it ends with the task's thread anyway."""
+    """While a task runs, Windows doesn't put this computer to sleep (it sleeps after 5 idle minutes otherwise,
+    and a sleeping laptop stops the morning run). Per thread: it ends with the task's thread anyway."""
     if sys.platform == "win32":
         import ctypes
 
@@ -338,10 +340,18 @@ def _awake(on: bool) -> None:
         ctypes.windll.kernel32.SetThreadExecutionState(continuous | (system_required if on else 0))
 
 
+SIDE_TASKS = ("connect", "stats")  # Google's page waiting for you, and the Analyst reading the numbers (a minute at
+# most: it never waits for a morning run to end)
+
+
 def _start_task(kind: str, label: str, work, video_id: int | None = None) -> dict:
-    """`work(progress)` runs in a thread and reports its steps through progress(); one of each kind at a time."""
+    """One task at a time; `work(progress)` runs in a thread and reports steps through progress(). Connecting YouTube
+    only waits for you on Google's page, and reading the numbers takes a minute, so each runs beside the rest (a
+    morning run takes hours), one of each at a time."""
+    side = kind in SIDE_TASKS
     with _tasks_lock:
-        busy = next((t for t in _tasks.values() if t["status"] == "running" and t["kind"] == kind), None)
+        busy = next((t for t in _tasks.values() if t["status"] == "running"
+                     and (t["kind"] == kind if side else t["kind"] not in SIDE_TASKS)), None)
         if busy:
             raise HTTPException(409, f"Busy: {busy['label']}. Try again when it finishes.")
         task = {"id": uuid.uuid4().hex[:12], "kind": kind, "label": label, "status": "running", "steps": [],
@@ -369,51 +379,96 @@ def _start_task(kind: str, label: str, work, video_id: int | None = None) -> dic
     return _public(task)
 
 
+def _make_next_now(progress) -> dict:
+    jobs.check(progress)
+    return jobs.run_job("autopilot", force=True, progress=progress)
+
+
 def _connect_youtube(progress) -> dict:
     progress("A Google sign-in page opened in your browser: pick your channel and allow access.")
     result = youtube_auth.run(timeout_seconds=300)
     _channel_cache.update(at=time.time(), title=result["channel"], error=None)
-    try:  # the cloud's run signs in with its own copy of the keys (GitHub's secrets): the new sign-in goes there too
-        cloud_secrets.copy(cloud_secrets.YOUTUBE)
-        progress("The cloud (GitHub) has the new sign-in too")
-    except Exception as e:
-        progress(f"Connected here, but the cloud (GitHub) still has the old sign-in: {str(e)[:200]}")
-        result["cloud_error"] = str(e)[:300]
-    publisher.upload_again()
     progress(f"Connected to {result['channel']}")
     if not result["manage"]:
-        progress("Post now, Stop and Delete still can't work: “See, edit, and permanently delete your YouTube videos…” "
-                 "was left unticked.")
+        progress("Stop and Delete still can't work: “See, edit, and permanently delete your YouTube videos…” was "
+                 "left unticked.")
     return result
 
 
-@router.post("/api/tasks/{kind}")
-def start_task(kind: str):
-    if kind == "connect":
-        _local_only("Connecting YouTube")
-        if not CLIENT_FILE.exists():
-            raise HTTPException(409, "Add the OAuth client file first.")
-        return _start_task("connect", "Connecting YouTube", _connect_youtube)
-    if kind == "numbers":
-        if not youtube_auth.is_configured():
-            raise HTTPException(409, "Connect YouTube first.")
-        if ON_VERCEL:  # (a function there stops with its answer, so it's done before answering: a few seconds)
-            result = analyst.run()
-            return {"id": uuid.uuid4().hex[:12], "kind": kind, "label": "Reading the numbers", "status": "done", "steps": [],
-                    "result": result, "error": None, "started": time.time(), "finished": time.time(), "video_id": None}
-        return _start_task("numbers", "Reading the numbers", lambda p: analyst.run(p))
-    raise HTTPException(404, "Unknown task.")
+# --- the channel on this computer -----------------------------------------
+
+LOOP_SECONDS = 60
+RETRY_AFTER_FAILURE = 20 * 60  # after a failed run, wait before the next try instead of hammering the APIs
+_loop_started = False
 
 
-@router.get("/api/tasks/{task_id}")
-def task_status(task_id: str):
-    task = _tasks.get(task_id)
-    if not task:
-        raise HTTPException(404, "Task not found (the server may have restarted).")
-    return _public(task)
+def autopilot_here() -> bool:
+    """With the database on this computer, the dashboard runs the channel itself. With a cloud
+    database (DATABASE_URL), GitHub Actions does (.github/workflows/morning.yml): checking
+    Neon every minute from here would keep its free database awake around the clock."""
+    return not ON_VERCEL and not (env("DATABASE_URL") or env("POSTGRES_URL"))
 
 
-# --- the page ---------------------------------------------------------------
+def _chore_label(name: str, kwargs: dict) -> str:
+    if name == "morning":
+        return "Today's run: making the day's Shorts"
+    if name == "autopilot":
+        slot = jobs.due_slot()
+        return f"Autopilot: making the {jobs.clock(slot, slots.plan())} Short" if slot else "Autopilot"
+    if name == "prepare":
+        return "Agents 1-3: making the next case"
+    if name == "publish":
+        turned_down = (((db.get_video(kwargs["video_id"]) or {}).get("plan") or {}).get("review") or {}).get("held")
+        return (f"Agents 4-5: making case #{kwargs['video_id']} again (the Reviewer turned it down)" if turned_down
+                else f"Agents 4-5: making and reviewing case #{kwargs['video_id']}")
+    return "Agent 7: reading the numbers"
+
+
+def _read_due_numbers() -> None:
+    """The Analyst reads the day's numbers beside whatever else is going (left for when nothing else was, it read
+    nothing from 2026-10-26 to 28: there was always a morning run or a case to make)."""
+    if jobs.stats_due():
+        try:
+            _start_task("stats", "Agent 7: reading the numbers", lambda p: jobs.run_job("stats", progress=p))
+        except HTTPException:
+            pass  # reading them already
+
+
+def _autopilot_loop() -> None:
+    last = None
+    while True:
+        time.sleep(LOOP_SECONDS)
+        try:
+            if not autopilot_here() or jobs.paused():
+                continue
+            _read_due_numbers()
+            if last and last["status"] == "error" and time.time() - last["finished"] < RETRY_AFTER_FAILURE:
+                continue
+            chore = jobs.next_chore()
+            if not chore:
+                continue
+            name, kwargs = chore
+            task = _start_task(name, _chore_label(name, kwargs),
+                               lambda p, n=name, k=kwargs: jobs.run_job(n, progress=p, **k), kwargs.get("video_id"))
+            last = _tasks[task["id"]]
+        except HTTPException:
+            pass  # busy with something you started; the next minute tries again
+        except Exception as e:
+            print(f"autopilot loop: {e}", file=sys.stderr, flush=True)
+
+
+def start_autopilot_loop() -> None:
+    global _loop_started
+    if not _loop_started:
+        _loop_started = True
+        background_priority()  # the morning run's renders give way to whatever you're doing on this computer
+        if autopilot_here():  # the runs left open by the last time this program stopped, and the Shorts they were
+            db.abandon_runs()  # making: picked up again at once, not 15 minutes later (nothing else makes them here)
+            db.release_stale(db.now_iso(timedelta(seconds=1)))
+        threading.Thread(target=_autopilot_loop, name="autopilot", daemon=True).start()
+
+
+# --- page -----------------------------------------------------------------
 
 @router.get("/", include_in_schema=False)
 def page():
@@ -429,53 +484,133 @@ def ui_file(name: str, request: Request):
     return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
 
 
-# --- on every page ------------------------------------------------------------
+# --- overview -------------------------------------------------------------
 
-def _can_manage() -> bool:
-    """Whether the YouTube sign-in may stop or delete Shorts (False if it can't be checked now)."""
+def _slot_video(v: dict | None, live: dict | None = None) -> dict | None:
+    if not v:
+        return None
+    meta = v["plan"].get("metadata", {})
+    return {"id": v["id"], "status": v["status"], "title": meta.get("title") or v["theme"],
+            "category": (v["plan"].get("brief") or {}).get("category"), "youtube_id": v["youtube_id"],
+            "publish_at": v["publish_at"], "slot": v["slot"], "platforms": publisher.platforms(v, live)}
+
+
+def _autopilot_state(cfg: dict) -> dict:
+    sched = slots.plan(cfg)
+    now = datetime.now(timezone.utc)
+    shown = slots.shown_day(now, sched)
+    day = slots.day_slots(shown, sched)
+    board = jobs.slot_board(day[0], day[-1], sched, now)
+    last = db.last_run("morning")
+    upcoming = jobs.slot_board(now, now + timedelta(days=2), sched, now)
     try:
-        return youtube_auth.is_configured() and youtube_auth.can_manage()
-    except Exception:
-        return False
+        next_open = slots.iso(jobs.next_open_slot(jobs.MANUAL_LEAD, now, sched))
+    except RuntimeError:
+        next_open = None
+    return {
+        "here": autopilot_here(),
+        "schedule": {k: sched[k] for k in ("timezone", "first_post", "every_hours", "posts_per_day", "make_at")},
+        "run": {"starts": slots.iso(slots.run_starts(shown, sched)), "slots": len(board),
+                "scheduled": sum(1 for s in board if s["state"] in ("scheduled", "posted")),
+                "running": bool(last and not last["finished_at"]), "last": _run_json(last)},
+        "slots": [{"at": slots.iso(s["slot"]), "state": s["state"], "video": _slot_video(s["video"])} for s in board],
+        "next": upcoming and {"at": slots.iso(upcoming[0]["slot"]), "state": upcoming[0]["state"]},
+        "next_open": next_open,
+        "last_check": db.last_beat("autopilot"),
+    }
+
+
+def _run_json(r: dict | None) -> dict | None:
+    if not r:
+        return None
+    try:
+        detail = json.loads(r["detail"]) if r["detail"] else {}
+    except ValueError:
+        detail = {"text": r["detail"]}
+    return {"at": r["started_at"], "finished": r["finished_at"], "ok": r["ok"], "detail": detail}
+
+
+# What the dashboard's status (read every 30 seconds) needs of each case in the queue (db.LIGHT).
+QUEUE_PARTS = ("approval", "review", "render.id", "research.facts")
+
+
+def _agents(planned: list[dict]) -> list[dict]:
+    """Each agent's card: its last run and the size of its part of the pipeline."""
+    videos = db.list_videos(300, parts=())
+    now = datetime.now(timezone.utc)
+    cases = [v for v in videos if v["format"] == db.FORMAT and v["status"] != "skipped"]
+    scheduled = [v for v in videos if v["status"] == "scheduled" and v["publish_at"] and slots.parse(v["publish_at"]) > now]
+    previews = [v for v in planned if animator.preview_path(v["id"]).exists()]
+    passed = [v for v in planned if reviewer.passed(v["plan"])]
+    facts = sum(len((v["plan"].get("research") or {}).get("facts") or []) for v in planned)
+    book = playbook()
+    metric = {
+        "editor": (len(cases), "cases chosen"),
+        "researcher": (facts, "facts checked for the queue"),
+        "writer": (len(planned), "scripts waiting"),
+        "animator": (len(previews), "videos made for the queue"),
+        "reviewer": (len(passed), "videos passed, ready to post"),
+        "publisher": (len(scheduled), "Shorts scheduled ahead"),
+        "analyst": (book.get("samples") or 0, "cases in the playbook"),
+    }
+    out = []
+    for agent in AGENTS:
+        count, what = metric[agent["key"]]
+        out.append({**agent, "last": _run_json(db.last_run(agent["key"], ok=None)), "count": count, "what": what})
+    return out
+
+
+def _youtube_limit() -> dict | None:
+    """While YouTube's daily upload limit holds: when it should take the channel's next upload (tools/jobs.py)."""
+    room = jobs.upload_room_at()
+    if not room or room <= datetime.now(timezone.utc):
+        return None
+    return {"room": slots.iso(room), "count": (db.fresh_note("youtube_limit", timedelta(hours=24)) or {}).get("count")}
 
 
 @router.get("/api/state")
 def state():
-    """What every page's frame shows: the connections, the switch, how full the queue is, a task in progress."""
-    sched, now = slots.plan(), db.now_iso()
-    coming = db.queue(*publisher.WAITING, since=now, parts=())
-    last = db.last_run("post", ok=None)
+    cfg = load_config()
+    planned = db.planned_videos(parts=QUEUE_PARTS)
     return {
-        "channel": load_config()["channel"]["name"],
+        "channel": cfg["channel"]["name"],
         "local": not ON_VERCEL,
         "login": _login() is not None,  # (the page then offers Sign out)
-        "paused": publisher.paused(),
-        "schedule": {"timezone": sched["timezone"], "post_at": sched["post_at"]},
-        "waiting": len(coming), "held": len(db.queue("held", parts=())),
-        "next": coming[0]["slot"] if coming else None, "until": coming[-1]["slot"] if coming else None,
-        "low": len(coming) <= jobs.LOW,
+        "paused": jobs.paused(),
         "services": {
+            "gemini": bool(env("GEMINI_API_KEY")),
             "youtube": youtube_auth.is_configured(),
             "youtube_manage": _can_manage(),
-            "uploads_wait": publisher.uploads_wait() or None,
             "telegram": notify.is_configured(),
             "database": "cloud" if env("DATABASE_URL") or env("POSTGRES_URL") else "local",
-            "instagram": {"connected": instagram.is_configured(), "on": publisher.reels_on(),
-                          "username": env("INSTAGRAM_USERNAME"), "down": publisher.instagram_down()},
-            "cloud": {"at": last["started_at"], "ok": last["ok"]} if last else None,
+            "music": len(short_render.music_tracks()),
+            "lipsync": lipsync.ready(),
         },
-        # Google's page waiting for you comes first, then a Reel you're posting: the page follows it
-        "task": next((_public(t) for t in sorted(_tasks.values(), key=lambda t: (t["kind"] != "connect", t["kind"] != "reel"))
+        "autopilot": _autopilot_state(cfg),
+        "events": trends_fetch.calendar_signals(datetime.now(timezone.utc).date(), 10)["events"],
+        "counts": db.status_counts(),
+        "agents": _agents(planned),
+        "approvals": sum(1 for v in planned if v["plan"].get("approval") == "waiting"),
+        "held": sum(1 for v in planned if (v["plan"].get("review") or {}).get("held")),
+        "ready": sum(1 for v in planned if db.ready(v)),
+        "requests": len(db.list_topics("waiting")),
+        "host": {"ready": (host.HOST_DIR / "rig.json").exists(), "name": (cfg.get("host") or {}).get("name", "The Professor"),
+                 "voice": (cfg.get("voice") or {}).get("name") or narration.VOICE, **_voice_state()},
+        "drawing": _drawing_state(),
+        "youtube_limit": _youtube_limit(),
+        # Google's page waiting for you comes first: the dashboard follows it, then the run
+        "task": next((_public(t) for t in sorted(_tasks.values(), key=lambda t: t["kind"] != "connect")
                       if t["status"] == "running"), None),
     }
 
 
 @router.post("/api/pause")
 async def set_pause(request: Request):
-    """The posting switch: kept in the database, so it counts in the cloud too (and in .env here). Off takes the waiting
-    Shorts off YouTube's schedule at once, on gives them the next free days; what YouTube doesn't take now, the cloud's
-    next run tries again."""
-    paused = _switch(await _json(request), "paused")
+    """The pause switch: kept in the database, so it stops the morning run in the cloud too (and in .env here)."""
+    body = await _json(request)
+    if not isinstance(body.get("paused"), bool):  # (an empty or unclear request must never switch posting on)
+        raise HTTPException(422, "The request must say paused: true or false.")
+    paused = body["paused"]
     db.set_paused(paused)
     if not ON_VERCEL:
         os.environ["PAUSED"] = "true" if paused else "false"
@@ -488,35 +623,272 @@ async def set_pause(request: Request):
                     print(f"The pause switch is saved, but .env couldn't be updated: {e}", flush=True)
                 else:
                     await asyncio.sleep(0.3)
-    changed = await run_in_threadpool(publisher.hold_all if paused else publisher.give_days)  # (a second or so for each Short)
-    _youtube_seen["at"] = 0.0
-    return {"paused": publisher.paused(), "changed": len(changed.get("held") or changed.get("given") or []),
-            "failed": len(changed["failed"])}
+    return {"paused": jobs.paused()}
 
 
-# --- the Queue ------------------------------------------------------------------
+# --- cases ------------------------------------------------------------------
 
-@functools.lru_cache(maxsize=1)
-def _looks() -> dict[str, str]:
-    """Each look's name as you know it."""
-    return {key: card.get("name") or key for key, card in (load_config("looks").get("looks") or {}).items()}
+def _stamp(path: Path) -> str:
+    return f"?v={int(path.stat().st_mtime)}"
 
 
-def _short_json(row: dict, live: dict | None = None) -> dict:
-    """A stored Short as the page shows it."""
-    plan = row["plan"]
-    meta, made = plan.get("metadata") or {}, plan.get("made") or {}
-    return {"id": row["id"], "title": meta.get("title") or f"Short #{row['id']}", "look": _looks().get(plan.get("look"), plan.get("look")),
-            "kind": (plan.get("brief") or {}).get("family"), "status": row["status"], "slot": row["slot"], "publish_at": row["publish_at"],
-            "stored_at": row["created_at"], "seconds": made.get("seconds"), "music": plan.get("music"), "lufs": made.get("lufs"),
-            "description": meta.get("description"), "caption": meta.get("caption"), "tags": meta.get("tags"),
-            "lines": [str(line) for line in (plan.get("script") or {}).get("lines") or []],  # (its sentences, as he says them)
-            "checked_at": (plan.get("checks") or {}).get("at"), "cover": (plan.get("thumbnail") or {}).get("small"),
-            "platforms": publisher.platforms(row, live)}
+def _research_json(video_id: int, pack: dict) -> dict:
+    clips = lambda key: [{**{k: c.get(k) for k in ("id", "shows", "query", "title", "year", "source", "credit", "page_url",  # noqa: E731
+                                                     "duration")},
+                          "thumb": f"/media/clip/{video_id}/{c['id']}.jpg"} for c in pack.get(key) or []]
+    return {
+        "sources": pack.get("sources") or [], "timeline": pack.get("timeline") or [], "stats": pack.get("stats") or [],
+        "facts": [{k: f.get(k) for k in ("id", "claim", "source", "quote", "kind", "calculated")} for f in pack.get("facts") or []],
+        "series": [{k: s.get(k) for k in ("id", "title", "country", "unit", "points", "forecast_from", "source", "url")}
+                   for s in pack.get("series") or []],
+        "images": [{**{k: i.get(k) for k in ("id", "shows", "title", "author", "licence", "page")},
+                    "url": f"/media/research/{video_id}/{i['id']}.jpg"} for i in pack.get("images") or []],
+        "footage": clips("footage"), "archive": clips("archive"), "story": pack.get("story") or {},
+        "dropped": pack.get("dropped", 0), "notes": pack.get("notes") or [], "answer": pack.get("answer", ""),
+    }
+
+
+def _drawing_state() -> dict:
+    """The drawn look's state: is it on, is Cloudflare connected, is it resting (and why), today's free drawing, and
+    whether Shorts are made with real footage meanwhile (fallback) or wait."""
+    rest = animator.drawing_resting()
+    today = draw.spent_today()
+    return {"look": draw.style(), "look_now": draw.style_now(), "fallback": draw.fallback(),
+            "configured": draw.is_configured(), "resting": animator.drawing_rest_until(),
+            "why": (rest or {}).get("why"), "pictures": today["pictures"], "neurons": round(today["neurons"]),
+            "budget": draw.BUDGET}
+
+
+def _drawings_json(video_id: int, plan: dict) -> dict:
+    """A drawn case's drawings, by the number of the line each starts on: their pictures' addresses."""
+    return {n: f"/media/scene/{video_id}/{n}.jpg{_stamp(Path(path))}" for n, path in (plan.get("drawings") or {}).items()
+            if Path(path).exists()}
+
+
+def _video_json(v: dict) -> dict:
+    plan = v["plan"]
+    meta = plan.get("metadata") or {}
+    preview, cover = animator.preview_path(v["id"]), animator.cover_path(v["id"])
+    out = {
+        "id": v["id"], "status": v["status"], "created_at": v["created_at"], "publish_at": v["publish_at"],
+        "slot": v["slot"], "error": v["error"], "youtube_id": v["youtube_id"],
+        "studio_url": f"https://studio.youtube.com/video/{v['youtube_id']}/edit" if v["youtube_id"] else None,
+        "legacy": None if v["format"] == db.FORMAT else LEGACY.get(v["format"], "Cute-animal version"),
+        "title": meta.get("title") or v["theme"], "description": meta.get("description"),
+        "hashtags": meta.get("hashtags") or [], "duration": (plan.get("render") or {}).get("seconds"),
+        "music": plan.get("music"), "music_credit": short_render.music_credit(plan.get("music")),
+        "preview": f"/media/preview/{v['id']}.mp4{_stamp(preview)}" if preview.exists() else None,
+        "cover": f"/media/cover/{v['id']}.jpg{_stamp(cover)}" if cover.exists() else None,
+        "platforms": publisher.platforms(v) if v["status"] in ("making", "scheduled") else None,
+    }
+    if out["legacy"] or not plan.get("script"):
+        return out
+    brief, script, pack = plan.get("brief") or {}, plan["script"], plan.get("research") or {}
+    drawn = script.get("look") == "drawn"
+    return {
+        **out,
+        "look": "drawn" if drawn else "footage", "drawings": _drawings_json(v["id"], plan) if drawn else {},
+        "switched": plan.get("switched"),
+        "category": brief.get("category"), "topic": brief.get("topic"), "angle": brief.get("angle"),
+        "paradox": brief.get("paradox"),
+        "why_now": brief.get("why_now"), "trend": brief.get("trend"), "follow_up_of": brief.get("follow_up_of"),
+        "from_request": bool(brief.get("request_id")), "from_comment": bool(brief.get("comment_id")),
+        "approval": plan.get("approval"), "approved_at": plan.get("approved_at"), "approved_by": plan.get("approved_by"),
+        "case_title": script.get("case_title"), "lines": script.get("lines") or [],
+        "music_mood": script.get("music_mood"), "estimate": script.get("seconds"), "cut": script.get("cut", 0),
+        "retention": script.get("retention") or {}, "habits": script.get("habits") or [],
+        "voice": plan.get("voice"), "preview_failed_at": plan.get("preview_failed_at"),
+        "review": _review_json(plan), "thumbnail": _thumbnail_json(v["id"], plan),
+        "youtube_thumbnail": plan.get("youtube_thumbnail"),
+        "held_upload": plan.get("held_upload"),
+        "research": _research_json(v["id"], pack),
+        "visuals": writer.visual_menu(pack, brief, drawn),
+        "full_description": publisher.description(meta, plan),
+    }
+
+
+def _clock(iso: str | None) -> str | None:
+    """A time from the database on the schedule's clock (e.g. 21:40), or None."""
+    try:
+        return slots.clock(slots.parse(iso), slots.plan()) if iso else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _review_json(plan: dict) -> dict | None:
+    """The Reviewer's verdict on the video as it is now (current: false when it's of an earlier version)."""
+    verdict = plan.get("review")
+    if not verdict:
+        return None
+    keep = ("passed", "round", "at", "issues", "changes", "held", "held_because", "override", "look", "match",
+            "loudness", "peak", "seconds", "words_per_second")
+    return {**{k: verdict.get(k) for k in keep}, "current": reviewer.current(plan) is not None,
+            "history": [{k: h.get(k) for k in ("round", "passed", "issues", "changes")} for h in verdict.get("history") or []],
+            "max_rounds": reviewer.MAX_ROUNDS, "remakes": int(plan.get("remakes") or 0),
+            "remake_at": _clock(verdict.get("remake_at")) if verdict.get("held") else None}
+
+
+def _still_thumb(video_id: int, name: str) -> str | None:
+    kind, _, ref = name.partition(":")
+    if kind == "scene":
+        return f"/media/scene/{video_id}/{ref}.jpg"
+    if kind == "photo":
+        return f"/media/research/{video_id}/{ref}.jpg"
+    if kind in ("footage", "archive"):
+        return f"/media/clip/{video_id}/{ref}.jpg"
+    return None
+
+
+def _thumbnail_json(video_id: int, plan: dict) -> dict:
+    """The thumbnail as made, and the stills it can be made from (for the Studio's thumbnail editor)."""
+    cover, wide = animator.thumb_paths(video_id)
+    made = plan.get("thumbnail") or {}
+    drawn = (plan.get("script") or {}).get("look") == "drawn"
+    menu = {**writer.visual_menu(plan.get("research") or {}, plan.get("brief") or {}, drawn),
+            **{f"scene:{n}": f"the drawing of line {n}" for n in plan.get("drawings") or {}}}
+    return {"cover": f"/media/thumb/{video_id}.jpg{_stamp(cover)}" if cover.exists() else None,
+            "wide": f"/media/thumb/{video_id}/wide.jpg{_stamp(wide)}" if wide.exists() else None,
+            "text": made.get("text") or (plan.get("metadata") or {}).get("thumbnail_text") or "",
+            "background": made.get("background"),
+            "choices": [{"name": n, "label": menu.get(n, n), "thumb": _still_thumb(video_id, n)}
+                        for n in animator.stills(plan)]}
+
+
+def _case_id(value) -> int:
+    """A case's number as a request's body names it (a number, or its digits as text): 404 for anything else."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)) or not re.fullmatch(r"\d{1,16}", str(value).strip()):
+        raise HTTPException(404, "No such Short.")
+    number = int(str(value).strip())
+    if number > MAX_ID:
+        raise HTTPException(404, "No such Short.")
+    return number
+
+
+def _planned_or_409(video_id) -> dict:
+    video = db.get_video(_case_id(video_id)) if video_id is not None else None
+    if not video:
+        raise HTTPException(404, "No such Short.")
+    if video["status"] != "planned":
+        raise HTTPException(409, f"Short #{video['id']} is {video['status']}; only queued cases can be changed.")
+    return video
+
+
+@router.get("/api/videos")
+def videos(limit: int = 60):
+    return [_video_json(v) for v in db.list_videos(max(1, min(limit, 300)))]  # (any number used to read them all)
+
+
+@router.patch("/api/videos/{video_id}")
+async def edit_video(video_id: Id, request: Request):
+    video = _planned_or_409(video_id)
+    if video["format"] != db.FORMAT:
+        raise HTTPException(409, "Shorts from earlier versions can't be edited here.")
+    try:
+        plan = writer.apply_edits(video["plan"], await _json(request))
+    except (ValueError, IndexError, KeyError) as e:
+        raise HTTPException(422, str(e))
+    except (TypeError, AttributeError):  # (an edit not in the page's shape: a list or text where an object goes)
+        raise HTTPException(422, "The changes aren't in the right shape: reload the page and try again.")
+    plan.pop("review", None)  # the script changed: a new video, reviewed afresh, without the old version's fixes
+    plan.pop("fixes", None)
+    plan.pop("render", None)  # the old render no longer matches the script
+    db.update_video(video_id, plan=plan)
+    animator.remove(animator.preview_path(video_id))
+    return _video_json(db.get_video(video_id))
+
+
+@router.post("/api/videos/{video_id}/approve")
+def approve_video(video_id: Id):
+    try:
+        publisher.approve(video_id)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return _video_json(db.get_video(video_id))
+
+
+@router.delete("/api/videos/{video_id}")
+def discard_video(video_id: Id):
+    _planned_or_409(video_id)
+    db.update_video(video_id, status="discarded")
+    animator.remove(animator.preview_path(video_id))
+    animator.forget(video_id)
+    return {"ok": True}
+
+
+@router.post("/api/videos/{video_id}/review")
+async def review_action(video_id: Id, request: Request):
+    """Your answer to the Reviewer: "post" a video it held (it goes out as it is), or "remake" it (made and reviewed
+    again from scratch, the earlier fixes forgotten)."""
+    video = _planned_or_409(video_id)
+    action = (await _json(request)).get("action")
+    plan = video["plan"]
+    if action == "post":
+        if plan.get("held_upload"):
+            raise HTTPException(409, "It's on YouTube as private already: publish or schedule it in YouTube Studio "
+                                     f"({plan['held_upload']['studio_url']}), then discard it here.")
+        if not plan.get("review") or not animator.preview_path(video_id).exists():
+            raise HTTPException(409, "There's no reviewed video to post yet.")
+        plan["review"] = {**plan["review"], "held": False, "override": "you", "override_at": db.now_iso()}
+    elif action == "remake":
+        if (plan.get("review") or {}).get("held"):  # (made again by itself anyway: this only doesn't wait for its time)
+            animator.make_again(video, progress=lambda m: None)
+            return _video_json(db.get_video(video_id))
+        plan.pop("review", None)
+        plan.pop("fixes", None)
+        plan.pop("render", None)
+        animator.remove(animator.preview_path(video_id))
+    else:
+        raise HTTPException(422, "Unknown answer.")
+    db.update_video(video_id, plan=plan)
+    return _video_json(db.get_video(video_id))
+
+
+def _can_manage() -> bool:
+    """Whether the YouTube sign-in may stop or delete scheduled Shorts (False if it can't be checked now)."""
+    try:
+        return youtube_auth.is_configured() and youtube_auth.can_manage()
+    except Exception:
+        return False
+
+
+@router.post("/api/videos/{video_id}/youtube")
+@router.post("/api/videos/{video_id}/scheduled")  # (its name before 2026-10-27, for a page opened before)
+async def youtube_action(video_id: Id, request: Request):
+    """Your YouTube buttons beside a Short on the Schedule page. Until it's public: "now" makes it public at once (its
+    slot stays its own, so no other Short is made for it); "stop" keeps it on
+    YouTube as private (only you can see it; you can still publish it from YouTube Studio). "delete" removes it from
+    YouTube, public or not. Stop and Delete free its slot, so the morning run gives it a new Short while the autopilot
+    is on (a slot more than an hour gone stays empty)."""
+    video = db.get_video(video_id)
+    if not video or video["status"] != "scheduled" or not video["youtube_id"]:
+        raise HTTPException(409, "Only a Short on the schedule can be changed here.")
+    action = (await _json(request)).get("action")
+    if action not in ("now", "stop", "delete"):
+        raise HTTPException(422, "Unknown action.")
+    if action != "delete" and video["publish_at"] and slots.parse(video["publish_at"]) <= datetime.now(timezone.utc):
+        raise HTTPException(409, "It's public already: delete it here, or make it private in YouTube Studio.")
+    actions = {"now": youtube_upload.publish_now, "stop": youtube_upload.unschedule, "delete": youtube_upload.delete}
+    try:
+        done = actions[action](video["youtube_id"])
+    except youtube_upload.NotAllowed as e:  # the dashboard offers Google's page for it, then tries again
+        raise HTTPException(403, {"message": str(e), "reconnect": True})
+    except Exception as e:
+        raise HTTPException(502, f"YouTube didn't do it: {e}")
+    finally:
+        _youtube_seen["at"] = 0.0  # what YouTube said a minute ago is out of date now
+    if action == "now" and not done.get("gone"):
+        db.update_video(video_id, publish_at=db.now_iso(),
+                        plan={**video["plan"], "posted_now": {"at": db.now_iso(), "publish_at": video["publish_at"]}})
+        return _video_json(db.get_video(video_id))
+    was = {"at": db.now_iso(), "slot": video["slot"], "publish_at": video["publish_at"]}
+    status = "deleted" if action == "delete" or done.get("gone") else "stopped"
+    db.update_video(video_id, status=status, slot=None, publish_at=None, plan={**video["plan"], status: was})
+    animator.remove(animator.preview_path(video_id))  # (a video still here isn't wanted any more)
+    return _video_json(db.get_video(video_id))
 
 
 _youtube_seen = {"at": 0.0, "ids": frozenset(), "found": {}, "error": None}
-ASK_YOUTUBE_EVERY = 120  # seconds: how often the Queue asks YouTube about its Shorts (1 unit of 10,000 a day)
+ASK_YOUTUBE_EVERY = 120  # seconds: how often the Schedule page asks YouTube about its Shorts (1 unit of 10,000 a day)
 
 
 def _youtube_now(ids: list[str]) -> dict | None:
@@ -530,160 +902,426 @@ def _youtube_now(ids: list[str]) -> dict | None:
         try:
             seen.update(at=time.time(), ids=ids, found=youtube_upload.statuses(sorted(ids)), error=None)
         except Exception as e:
-            seen.update(at=time.time(), ids=ids, found={}, error=redact(e)[:200])
+            seen.update(at=time.time(), ids=ids, found={}, error=str(e)[:200])
     return None if seen["error"] else {i: seen["found"].get(i) for i in ids}
 
 
-@router.get("/api/queue")
-def queue_page():
-    """The next seven days (or up to the last Short's), each with its Short or free; what's held or taken back; and the
-    last two weeks' posts. Where each stands on YouTube is asked there, to notice changes made in YouTube Studio."""
-    sched, now = slots.plan(), datetime.now(timezone.utc)
-    rows = db.queue(*publisher.WAITING, since=slots.iso(now - timedelta(days=SHOWN_BACK)))
-    aside = db.queue("held") + db.taken_back(SHOWN_BACK)
-    live = _youtube_now([r["youtube_id"] for r in rows + aside if r["status"] != "failed"])
-    shorts = {r["id"]: _short_json(r, live) for r in rows}
-    coming = [r for r in rows if r["slot"] > slots.iso(now) or r["status"] != "scheduled"]  # (one YouTube still doesn't have is late)
-    taken = {slots.day_of(slots.parse(r["slot"]), sched) for r in coming}
-    days, last = [{"at": r["slot"], "short": shorts[r["id"]]} for r in coming], max(taken, default=None)
-    for n, slot in enumerate(slots.after(now, sched)):
-        day = slots.day_of(slot, sched)
-        if n >= 7 and (last is None or day > last):
-            break
-        if day not in taken:
-            days.append({"at": slots.iso(slot), "short": None})
-    done = [r for r in rows if r not in coming]
-    return {"days": sorted(days, key=lambda d: d["at"]), "posted": [shorts[r["id"]] for r in reversed(done)],
-            "aside": [_short_json(r, live) for r in aside], "youtube": {"asked": live is not None, "error": _youtube_seen["error"]}}
+@router.get("/api/schedule")
+def schedule_page():
+    """The Schedule page: the shown day's slots and the Shorts scheduled for later days, each with where it stands on
+    YouTube (asked about them at most every 2 minutes, to notice changes made in YouTube Studio)."""
+    sched = slots.plan(load_config())
+    now = datetime.now(timezone.utc)
+    day = slots.day_slots(slots.shown_day(now, sched), sched)
+    board = jobs.slot_board(day[0], day[-1], sched, now)
+    shown = {s["video"]["id"] for s in board if s["video"]}
+    later = sorted((v for v in db.list_videos(100, parts=jobs.SLOT_PARTS) if v["status"] == "scheduled" and v["id"] not in shown
+                    and v["publish_at"] and slots.parse(v["publish_at"]) > now), key=lambda v: v["publish_at"])
+    live = _youtube_now([s["video"]["youtube_id"] for s in board if s["video"]] + [v["youtube_id"] for v in later])
+    return {"slots": [{"at": slots.iso(s["slot"]), "state": s["state"], "video": _slot_video(s["video"], live)}
+                      for s in board],
+            "later": [_slot_video(v, live) for v in later],
+            "youtube": {"asked": live is not None, "error": _youtube_seen["error"]}}
 
 
-@router.post("/api/videos/{video_id}/youtube")
-async def youtube_action(video_id: int, request: Request):
-    """Your YouTube buttons beside a Short. "now" makes it public at once (its Reel still waits for its time); "stop"
-    keeps it on YouTube as private, off the schedule; "delete" removes it from YouTube, public or not (or, if YouTube
-    doesn't have it yet, takes it out of the queue). Stop and Delete free its day, and its Reel goes too unless it's
-    posted already."""
-    row = db.get_video(video_id)
-    if not row or row["format"] != db.FORMAT:
-        raise HTTPException(404, "No such Short.")
-    action = (await _json(request)).get("action")
-    if action not in ("now", "stop", "delete"):
-        raise HTTPException(422, "Unknown action.")
-    if not publisher.platforms(row)["youtube"]["can"][action]:
-        raise HTTPException(409, "It's being uploaded right now: try again in a minute." if row["status"] == "making" else
-                            "It's public already: delete it here, or make it private in YouTube Studio." if row["status"] == "scheduled" else
-                            "That can't be done to this Short any more.")
-    actions, gone = {"now": youtube_upload.publish_now, "stop": youtube_upload.unschedule, "delete": youtube_upload.delete}, False
-    if row["youtube_id"]:
+@router.post("/api/videos/{video_id}/thumbnail")
+async def edit_thumbnail(video_id: Id, request: Request):
+    """New words or another still for the thumbnail: made again at once (a second or two)."""
+    video = _planned_or_409(video_id)
+    if video["format"] != db.FORMAT or not video["plan"].get("script"):
+        raise HTTPException(409, "Shorts from earlier versions have no thumbnail here.")
+    body = await _json(request)
+    text = " ".join(str(body.get("text") or "").split())
+    if not 1 <= len(text.replace("*", " ").split()) <= 6 or len(text) > 60:
+        raise HTTPException(422, "Use 1 to 6 words, 60 characters at most (mark the coloured one with *asterisks*).")
+    background = body.get("background")
+    if background and background not in animator.stills(video["plan"]):
+        raise HTTPException(422, "Pick a still from this case's shots.")
+    try:
+        made = animator.make_thumbnail(video_id, video["plan"], text=text, background=background)
+    except Exception as e:
+        raise HTTPException(409, f"Couldn't make the thumbnail: {e}")
+    db.update_video(video_id, plan={**db.get_video(video_id)["plan"], "thumbnail": made})
+    return _video_json(db.get_video(video_id))
+
+
+@router.get("/media/thumb/{video_id}.jpg", include_in_schema=False)
+def thumb_cover(video_id: Id):
+    path = animator.thumb_paths(video_id)[0]
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.get("/media/thumb/{video_id}/wide.jpg", include_in_schema=False)
+def thumb_wide(video_id: Id):
+    path = animator.thumb_paths(video_id)[1]
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.get("/api/review")
+def review_page():
+    """Agent 5's page: what it checks, the cases it turned down (being made again by themselves), its recent reviews
+    and the lessons it has taught."""
+    history = list(db.latest_note("review:history") or [])[::-1]
+    titles = {}
+    for item in history:
+        if item["video_id"] not in titles:
+            row = db.get_video(item["video_id"])
+            titles[item["video_id"]] = ((row or {}).get("plan", {}).get("metadata") or {}).get("title") if row else None
+    planned = db.planned_videos()
+    held = [{"id": v["id"], "title": (v["plan"].get("metadata") or {}).get("title") or v["theme"],
+             "because": (v["plan"].get("review") or {}).get("held_because"), "remakes": int(v["plan"].get("remakes") or 0),
+             "remake_at": _clock((v["plan"].get("review") or {}).get("remake_at"))}
+            for v in planned if (v["plan"].get("review") or {}).get("held")]
+    learned = db.latest_note("review:lessons") or {}
+    return {"history": [{**h, "title": titles.get(h["video_id"])} for h in history], "held": held,
+            "lessons": learned, "max_rounds": reviewer.MAX_ROUNDS,
+            "checks": {"min_match": reviewer.MIN_MATCH, "his_pitch": voiceprint.PITCH, "line_pace": reviewer.LINE_PACE,
+                       "pace": reviewer.PACE,
+                       "loudness": reviewer.LOUDNESS, "frames": reviewer.FRAMES, "recurring": reviewer.RECURRING,
+                       "lookback": reviewer.LOOKBACK}}
+
+
+@router.get("/media/preview/{video_id}.mp4", include_in_schema=False)
+def preview(video_id: Id, request: Request):
+    """The case's video, in pieces of at most PREVIEW_PIECE, each read and closed at once: served whole, the player
+    kept the file open while the page showed it, and Windows then refused to delete or render it again (discarding
+    #62 and #66 failed so, 2026-10-27). The player asks for the next piece itself."""
+    path = animator.preview_path(video_id)
+    asked = re.fullmatch(r"bytes=(\d+)-(\d*)", (request.headers.get("range") or "").strip())
+    if not asked:
+        if not path.exists():
+            raise HTTPException(404)
+        return FileResponse(path, media_type="video/mp4")
+    try:
+        with open(path, "rb") as f:
+            size = os.fstat(f.fileno()).st_size
+            start = int(asked[1])
+            end = min(int(asked[2]) if asked[2] else size - 1, start + PREVIEW_PIECE - 1, size - 1)
+            if start >= size or end < start:   # (a range ending before it starts would read the whole rest at once)
+                return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+            f.seek(start)
+            body = f.read(end - start + 1)
+    except FileNotFoundError:
+        raise HTTPException(404)
+    return Response(body, status_code=206, media_type="video/mp4", headers={
+        "Content-Range": f"bytes {start}-{start + len(body) - 1}/{size}", "Accept-Ranges": "bytes"})
+
+
+def _in_tmp(path: Path | str) -> Path:
+    """A file named in a case's plan, if it's one of the channel's own in .tmp (never another file on this computer,
+    whatever a plan says). 404 otherwise."""
+    path = Path(path).resolve()
+    if not path.is_relative_to(TMP_DIR.resolve()):
+        raise HTTPException(404)
+    return path
+
+
+@router.get("/media/cover/{video_id}.jpg", include_in_schema=False)
+def cover(video_id: Id):
+    path = animator.cover_path(video_id)
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.get("/media/scene/{video_id}/{number}.jpg", include_in_schema=False)
+def scene_image(video_id: Id, number: str):
+    """One of a drawn case's drawings (by the number of the line it starts on)."""
+    video = db.get_video(video_id)
+    path = ((video or {}).get("plan", {}).get("drawings") or {}).get(number)
+    if not path or not _in_tmp(path).exists():
+        raise HTTPException(404)
+    return FileResponse(_in_tmp(path), media_type="image/jpeg")
+
+
+@router.get("/media/research/{video_id}/{image_id}.jpg", include_in_schema=False)
+def research_image(video_id: Id, image_id: str):
+    video = db.get_video(video_id)
+    image = next((i for i in ((video or {}).get("plan", {}).get("research") or {}).get("images") or []
+                  if i["id"] == image_id), None)
+    if not image or not image.get("file"):
+        raise HTTPException(404)
+    _in_tmp(TMP_DIR / image["file"])
+    path = researcher.image_path(image)
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.get("/media/clip/{video_id}/{clip_id}.jpg", include_in_schema=False)
+def clip_thumb(video_id: Id, clip_id: str):
+    """A frame of one of the case's clips (made once, kept next to the clip)."""
+    video = db.get_video(video_id)
+    pack = (video or {}).get("plan", {}).get("research") or {}
+    clip = next((c for key in ("footage", "archive") for c in pack.get(key) or [] if c["id"] == clip_id), None)
+    if not clip:
+        raise HTTPException(404)
+    path = _in_tmp(TMP_DIR / clip["file"])
+    thumb = path.with_suffix(".jpg")
+    if not thumb.exists() and path.exists():
+        subprocess.run([short_render.ffmpeg_exe(), "-y", "-v", "error", "-ss", "1", "-i", str(path), "-frames:v", "1",
+                        "-vf", "scale=360:-2", str(thumb)], capture_output=True, timeout=60)
+    if not thumb.exists():
+        raise HTTPException(404)
+    return FileResponse(thumb, media_type="image/jpeg")
+
+
+# --- topics: your requests, viewers' comments, the Editor's choices -----------
+
+@router.get("/api/topics")
+def topics():
+    cfg = load_config()
+    briefs = []
+    for v in db.list_videos(80, parts=("brief", "approval", "metadata.title")):
+        brief = v["plan"].get("brief")
+        if v["format"] == db.FORMAT and brief:
+            briefs.append({"id": v["id"], "created_at": v["created_at"], "status": v["status"],
+                           "approval": v["plan"].get("approval"), "title": v["plan"].get("metadata", {}).get("title"),
+                           **{k: brief.get(k) for k in ("category", "topic", "angle", "why_now", "trend", "follow_up_of",
+                                                        "needs_approval")},
+                           "from_request": bool(brief.get("request_id")), "from_comment": bool(brief.get("comment_id"))})
+    return {"requests": db.list_topics(limit=60), "comments": db.recent_comments(days=60, limit=60, unused=False),
+            "briefs": briefs, "categories": editor.CATEGORIES, "weights": cfg["cases"].get("categories") or {},
+            "follow_ups": cfg["cases"].get("follow_ups", True), "comment_requests": cfg["cases"].get("comment_requests", True)}
+
+
+@router.post("/api/topics")
+async def add_topic(request: Request):
+    text = " ".join(str((await _json(request)).get("text", "")).split())
+    if not 3 <= len(text) <= 200:
+        raise HTTPException(422, "Describe the case in 3 to 200 characters, e.g. “Why Nokia failed”.")
+    topic_id = db.add_topic(text)
+    return {"id": topic_id, "text": text}
+
+
+@router.delete("/api/topics/{topic_id}")
+def drop_topic(topic_id: Id):
+    found = next((t for t in db.list_topics("waiting", limit=500) if t["id"] == topic_id), None)
+    if not found:
+        raise HTTPException(409, "That request isn't waiting any more.")
+    db.set_topic(topic_id, "dropped", reason="Removed by you")
+    return {"ok": True}
+
+
+# --- the host: the Professor and his voice ------------------------------------
+
+def _voice_state() -> dict:
+    """His voice now: when it's asked again if it rests (and whether that's because today's free readings are used
+    up), and the free readings left today of the day's total, renewed at `renews`."""
+    left = narration.left_today()
+    return {"resting": animator.rest_until(), "used_up": bool((animator.voice_resting() or {}).get("used_up")),
+            "left": sum(left.values()), "daily": narration.DAILY * len(left), "renews": _clock(narration.renews_at())}
+
+
+def _voice_settings(cfg: dict) -> dict:
+    voice = cfg.get("voice") or {}
+    return {"name": voice.get("name") or narration.VOICE, "model": voice.get("model") or narration.TTS_MODELS[0],
+            "style": voice.get("style") or narration.STYLE, "deeper": int(voice.get("deeper") or 0)}
+
+
+@router.get("/api/host")
+def get_host():
+    cfg = load_config()
+    setup, voice = cfg.get("host") or {}, _voice_settings(cfg)
+    measured = narration.measured()
+    voices = []
+    for name, label in narration.VOICES.items():
+        sample = narration.sample_path(name, voice["deeper"], voice["style"])
+        voices.append({"name": name, "label": label, "pitch": (measured.get(name) or {}).get("pitch_hz"),
+                       "sample": f"/media/host/sample/{name}.wav{_stamp(sample)}" if sample.exists() else None})
+    test = tmp_path("out", "host_test.mp4")
+    return {
+        "name": setup.get("name", "The Professor"), "size": setup.get("size", "M"), "sizes": host.SIZES,
+        "enabled": setup.get("enabled", True), "voice": voice, "voices": voices,
+        "images": {name: f"/media/host/{name}.png" for name in HOST_FILES},
+        "test_clip": f"/media/host/test.mp4{_stamp(test)}" if test.exists() else None,
+        **_voice_state(),
+    }
+
+
+@router.patch("/api/host")
+async def edit_host(request: Request):
+    _local_only("Changing the host")
+    body = await _json(request)
+    deeper = None
+    if "deeper" in body:
+        if isinstance(body["deeper"], bool) or not isinstance(body["deeper"], (int, float, str)):
+            raise HTTPException(422, "Deeper: 0, 1 or 2.")
         try:
-            gone = bool((await run_in_threadpool(actions[action], row["youtube_id"])).get("gone"))
-        except youtube_upload.NotAllowed as e:  # the dashboard offers Google's page for it, then tries again
-            raise HTTPException(403, {"message": str(e), "reconnect": True})
-        except Exception as e:
-            raise HTTPException(502, f"YouTube didn't do it: {e}")
-        finally:
-            _youtube_seen["at"] = 0.0  # what YouTube said a minute ago is out of date now
-    if action == "now" and not gone:
-        db.update_video(video_id, status="scheduled", publish_at=db.now_iso(), error=None)
-    else:
-        publisher.took_back(video_id, "deleted" if action == "delete" or gone else "stopped",
-                            "on YouTube" if row["youtube_id"] else "before it went up")
-    return _short_json(db.get_video(video_id))
+            deeper = max(0, min(2, int(float(body["deeper"]))))
+        except (ValueError, OverflowError):
+            raise HTTPException(422, "Deeper: 0, 1 or 2.") from None
+
+    def change(data):
+        setup, voice = data.setdefault("host", {}), data.setdefault("voice", {})
+        if "name" in body:
+            setup["name"] = " ".join(str(body["name"]).split())[:40] or "The Professor"
+        if isinstance(body.get("size"), str) and body["size"] in host.SIZES:
+            setup["size"] = body["size"]
+        if isinstance(body.get("voice"), str) and body["voice"] in narration.VOICES:
+            voice["name"] = body["voice"]
+        if deeper is not None:
+            voice["deeper"] = deeper
+        if "style" in body:
+            voice["style"] = " ".join(str(body["style"]).split())[:400] or narration.STYLE
+    update_config(change)
+    return get_host()
 
 
-@router.post("/api/videos/{video_id}/instagram")
-async def instagram_action(video_id: int, request: Request):
-    """Your Instagram buttons beside a Short: "now" posts its Reel at once (even before it's public on YouTube), as a
-    task, since the upload and Instagram's processing take a few minutes; "delete" deletes a posted Reel from
-    Instagram, or takes one that isn't posted yet off."""
-    row = db.get_video(video_id)
-    if not row or row["format"] != db.FORMAT:
-        raise HTTPException(404, "No such Short.")
-    action = (await _json(request)).get("action")
-    can = publisher.platforms(row)["instagram"]["can"]
-    if action == "now":
-        _local_only("Posting to Instagram")
-        if not can["now"]:
-            raise HTTPException(409, "Its Reel can't be posted now: it's up, going up, or Instagram isn't connected.")
-        return _start_task("reel", f"Posting #{video_id} to Instagram", lambda p: publisher.run_instagram(row, p, now=True), video_id)
-    if action == "delete":
-        if not can["delete"]:
-            raise HTTPException(409, "There's no Reel to delete or take off.")
-        try:
-            publisher.drop_reel(video_id)
-        except ValueError as e:
-            raise HTTPException(409, str(e))
-        except Exception as e:
-            raise HTTPException(502, str(e))
-        return _short_json(db.get_video(video_id))
-    raise HTTPException(422, "Unknown action.")
+@router.get("/media/host/{name}.png", include_in_schema=False)
+def host_image(name: str):
+    """His cut-out drawing, the sheet it came from, or his face (a small square, for the case cards)."""
+    if name == "face":
+        path = tmp_path("out", "host_face.png")
+        if not path.exists():
+            from PIL import Image
+
+            Image.open(host.HOST_DIR / "base.png").crop((150, 110, 480, 440)).resize((160, 160), Image.LANCZOS).save(path)
+        return FileResponse(path, media_type="image/png")
+    if name not in HOST_FILES:
+        raise HTTPException(404)
+    return FileResponse(host.HOST_DIR / HOST_FILES[name], media_type="image/png")
 
 
-# --- Results and Activity ---------------------------------------------------------
+@router.get("/media/host/sample/{voice}.wav", include_in_schema=False)
+def host_sample(voice: str):
+    if voice not in narration.VOICES:  # (first: a path from any other name would make its folders)
+        raise HTTPException(404)
+    settings = _voice_settings(load_config())
+    path = narration.sample_path(voice, settings["deeper"], settings["style"])
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="audio/wav")
+
+
+@router.get("/media/host/test.mp4", include_in_schema=False)
+def host_test_clip():
+    path = tmp_path("out", "host_test.mp4")
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="video/mp4")
+
+
+# --- tasks ----------------------------------------------------------------
+
+@router.post("/api/tasks/{kind}")
+async def start_task(kind: str, request: Request):
+    # On Vercel a thread can be frozen once the response is sent, and /tmp previews don't persist,
+    # so this work only runs from the dashboard on your computer.
+    _local_only("Making, animating and uploading from the dashboard")
+    body = await _json(request)
+    video_id = _case_id(body["video_id"]) if body.get("video_id") is not None else None
+    if kind == "prepare":
+        return _start_task(kind, "Agents 1-3: making a new case",
+                           lambda p: jobs.run_job("prepare", count=1, progress=p))
+    if kind == "render":
+        video = _planned_or_409(video_id)
+        if video["format"] != db.FORMAT:
+            raise HTTPException(409, "Shorts from earlier versions can't be animated again.")
+        return _start_task(kind, f"Agents 4-5: making and reviewing case #{video_id}",
+                           lambda p: jobs.run_job("publish", dry_run=True, video_id=video_id, now=True, progress=p),
+                           video_id)
+    if kind == "publish":
+        video = _planned_or_409(video_id)
+        if not youtube_auth.is_configured():
+            raise HTTPException(409, "Connect YouTube first (the YouTube page).")
+        if video["format"] == db.FORMAT and not db.ready(video):
+            raise HTTPException(409, "This case waits for your OK (or the Reviewer held it): see the Studio.")
+        return _start_task(kind, f"Agent 6: uploading case #{video_id}",
+                           lambda p: jobs.run_job("publish", video_id=video_id, progress=p), video_id)
+    if kind == "autopilot":
+        if not youtube_auth.is_configured():
+            raise HTTPException(409, "Connect YouTube first (the YouTube page).")
+        return _start_task(kind, "Making the next Short now", _make_next_now)
+    if kind == "stats":
+        return _start_task(kind, "Agent 7: reading the numbers", lambda p: jobs.run_job("stats", learn=True, progress=p))
+    if kind == "host-sample":
+        voice = body.get("voice")
+        if not isinstance(voice, str) or voice not in narration.VOICES:
+            raise HTTPException(422, "Unknown voice.")
+        settings = _voice_settings(load_config())
+        return _start_task(kind, f"Recording a sample of {voice}'s voice",
+                           lambda p: narration.sample(voice, settings["deeper"], settings["style"], progress=p))
+    if kind == "host-test":
+        return _start_task(kind, "Making a test clip of the Professor",
+                           lambda p: host.test_clip(tmp_path("out", "host_test.mp4"), progress=p))
+    if kind == "connect":
+        if not CLIENT_FILE.exists():
+            raise HTTPException(409, "Add your OAuth client file first (step 2).")
+        return _start_task(kind, "Connecting YouTube", _connect_youtube)
+    raise HTTPException(404, "Unknown task.")
+
+
+@router.get("/api/tasks/{task_id}")
+def task_status(task_id: str):
+    task = _tasks.get(task_id)
+    if not task:
+        raise HTTPException(404, "Task not found (the server may have restarted).")
+    return _public(task)
+
+
+# --- signals, results, activity -----------------------------------------------
+
+_trends_lock = threading.Lock()
+
+
+def _fetch_trends(cfg: dict, refresh: bool) -> dict:
+    # One fetch at a time: asking every country takes minutes, and a second fetch alongside would
+    # only make Google refuse both. Whoever waited for the lock finds the fresh copy already saved.
+    with _trends_lock:
+        return jobs.trend_signals(cfg, days_ahead=10, refresh=refresh)
+
+
+def _wikipedia_signals() -> dict:
+    """What the Editor also reads: Wikipedia's Current events and "On this day" (cached by research_fetch)."""
+    out = {"news": [], "on_this_day": []}
+    try:
+        out["news"] = [{"date": e["date"], "section": e["section"], "text": e["text"], "outlets": [l["outlet"] for l in e["links"]]}
+                       for e in research_fetch.current_events(3)][:25]
+    except Exception as e:
+        out["news_error"] = str(e)
+    try:
+        out["on_this_day"] = research_fetch.on_this_day()[:12]
+    except Exception as e:
+        out["on_this_day_error"] = str(e)
+    return out
+
+
+@router.get("/api/trends")
+def trends(refresh: bool = False):
+    cfg = load_config()
+    if refresh or ON_VERCEL or db.fresh_note("trends", jobs.TRENDS_FRESH):
+        return {**_fetch_trends(cfg, refresh), **_wikipedia_signals()}
+    # Out of date: show the last fetch now and get today's in the background; the page asks again.
+    if not _trends_lock.locked():
+        threading.Thread(target=_fetch_trends, args=(cfg, False), name="trends", daemon=True).start()
+    return {**jobs.trend_signals(cfg, days_ahead=10, cached_only=True), **_wikipedia_signals(), "refreshing": True}
+
 
 @router.get("/api/results")
 def results():
-    """Every posted Short's numbers, and what does better than usual among those at least two days old."""
-    found, last = analyst.report(), db.last_run("analyst")
-    return {**found, "shorts": [{**r, "look": _looks().get(r["traits"]["look"], r["traits"]["look"])} for r in analyst.rows(min_age=timedelta(0))],
-            "judged": len(found["shorts"]), "min_samples": analyst.MIN_SAMPLES, "read_at": last["finished_at"] if last else None,
-            "looks": _looks()}
+    table = analyst.rows(min_age=timedelta(0))
+    return {"playbook": playbook(), "rows": table, "min_samples": analyst.MIN_SAMPLES,
+            "taught": {a["key"]: lessons_for(a["key"]) for a in AGENTS if a["key"] != "analyst"},
+            "judged": len(analyst.rows()), "follow_ups": analyst.follow_up_candidates(),
+            "comments": len(db.recent_comments(days=60, limit=10_000, unused=False))}
 
 
 @router.get("/api/activity")
 def activity():
     runs = []
-    for r in db.recent_runs(60):
+    for r in db.recent_runs(40):
         try:
             detail = json.loads(r["detail"]) if r["detail"] else None
         except ValueError:
             detail = {"text": r["detail"]}
         runs.append({"job": r["job"], "started_at": r["started_at"], "finished_at": r["finished_at"],
-                     "ok": r["ok"], "detail": detail if isinstance(detail, dict) else {"text": str(detail)} if detail else None})
-    return {"runs": [r for r in runs if r["job"] in ("post", "numbers", "publisher", "analyst")][:40],
-            "alerts": list(notify.history), "github": _github()}
-
-
-def _github() -> str | None:
-    """This repository's posting runs on GitHub."""
-    owner, name = env("VERCEL_GIT_REPO_OWNER"), env("VERCEL_GIT_REPO_SLUG")
-    try:
-        repo = f"{owner}/{name}" if owner and name else shelf.repo()
-    except Exception:
-        return None
-    return f"https://github.com/{repo}/actions/workflows/{shelf.WORKFLOW}"
-
-
-# --- Settings ------------------------------------------------------------------------
-
-KEYS = [  # (what it's for, its names in .env, where else it has to be)
-    ("Database", ("DATABASE_URL",), "GitHub, Vercel"),
-    ("YouTube", ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"), "GitHub, Vercel"),
-    ("Instagram", ("INSTAGRAM_ACCESS_TOKEN", "INSTAGRAM_USER_ID"), "GitHub, Vercel"),
-    ("The shelf's lock", ("REELS_KEY",), "GitHub"),
-    ("Puck's voice (Gemini)", ("GEMINI_API_KEY",), None),
-    ("Your looks' descriptions", ("PROMPTS_KEY",), None),
-    ("Phone messages (Telegram)", ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"), "GitHub, optional"),
-]
-
-
-@router.get("/api/settings")
-def settings():
-    sched = slots.plan()
-    return {"timezone": sched["timezone"], "post_at": sched["post_at"], "next": slots.iso(next(slots.after(datetime.now(timezone.utc), sched))),
-            "reels": publisher.reels_switch(), "instagram": instagram.is_configured(), "telegram": notify.is_configured(), "remind_at": jobs.LOW,
-            "keys": [{"what": what, "set": all(env(name) for name in names), "names": list(names), "also": also}
-                     for what, names, also in KEYS if not ON_VERCEL or "Vercel" in (also or "")]}
-
-
-@router.post("/api/reels")
-async def set_reels(request: Request):
-    """The Reels switch: kept in the database, so the cloud's next run follows it."""
-    on = _switch(await _json(request), "on")
-    if on and not instagram.is_configured():
-        raise HTTPException(409, "Connect Instagram first.")
-    publisher.switch_reels(on)
-    return {"on": publisher.reels_switch()}
+                     "ok": r["ok"], "detail": detail})
+    return {"runs": runs, "alerts": list(notify.history), "telegram": notify.is_configured()}
 
 
 @router.post("/api/notify/test")
@@ -694,7 +1332,7 @@ def notify_test():
     return {"sent": True}
 
 
-# --- the YouTube connection ---------------------------------------------------
+# --- YouTube connection ---------------------------------------------------
 
 _channel_cache = {"at": 0.0, "title": None, "error": None}
 
@@ -708,7 +1346,7 @@ def youtube_status(refresh: bool = False):
             try:
                 _channel_cache.update(at=time.time(), title=youtube_auth.channel_title(), error=None)
             except Exception as e:
-                _channel_cache.update(at=time.time(), title=None, error=redact(e))
+                _channel_cache.update(at=time.time(), title=None, error=str(e))
         info["channel"], info["error"] = _channel_cache["title"], _channel_cache["error"]
     return info
 
@@ -718,7 +1356,7 @@ async def save_client_file(request: Request):
     _local_only("The OAuth client file")
     try:
         data = json.loads(await _body_upto(request, MAX_CLIENT_FILE, "That file is too big for an OAuth client file."))
-    except ValueError:
+    except (ValueError, RecursionError):
         raise HTTPException(422, "That file isn't JSON. Download the client's JSON file from Google Cloud.")
     if not isinstance(data, dict):
         raise HTTPException(422, "That isn't a Google OAuth client file.")
@@ -731,35 +1369,167 @@ async def save_client_file(request: Request):
     return {"ok": True}
 
 
-# --- the Instagram connection ---------------------------------------------------
+# --- music ----------------------------------------------------------------
 
-@router.get("/api/instagram")
-def instagram_status():
-    return {**instagram.status(), "on": publisher.reels_switch(), "local": not ON_VERCEL,
-            "app": bool(env("FACEBOOK_APP_ID") and env("FACEBOOK_APP_SECRET"))}
+def _music_path(name: str) -> Path:
+    clean = SAFE_FILENAME.sub("", Path(name).name).strip(" .")
+    path = short_render.MUSIC_DIR / clean
+    if not clean or path.suffix.lower() not in short_render.MUSIC_EXTS:
+        raise HTTPException(422, "Use an mp3, m4a, aac, wav or ogg file.")
+    return path
 
 
-@router.post("/api/instagram/connect")
-async def instagram_connect(request: Request):
-    _local_only("Connecting Instagram")
-    body = await _json(request)
+@router.get("/api/music")
+def music():
+    return [{"name": p.name, "size": p.stat().st_size, "url": f"/media/music/{quote(p.name)}",
+             "credit": short_render.music_credit(p.name)} for p in short_render.music_tracks()]
+
+
+@router.put("/api/music/{name}")
+async def add_music(name: str, request: Request):
+    _local_only("Music")
+    path = _music_path(name)
+    too_big = f"Music files must be under {MAX_MUSIC_BYTES >> 20} MB."
+    if int(request.headers.get("content-length") or 0) > MAX_MUSIC_BYTES:  # (before any of it is read)
+        raise HTTPException(422, too_big)
+    data = await _body_upto(request, MAX_MUSIC_BYTES, too_big)
+    if not data:
+        raise HTTPException(422, too_big)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return {"name": path.name, "size": len(data), "url": f"/media/music/{quote(path.name)}"}
+
+
+@router.delete("/api/music/{name}")
+def delete_music(name: str):
+    _local_only("Music")
+    _music_path(name).unlink(missing_ok=True)
+    return {"ok": True}
+
+
+@router.get("/media/music/{name}", include_in_schema=False)
+def music_file(name: str):
+    path = _music_path(name)
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path)
+
+
+# --- settings -------------------------------------------------------------
+
+@router.get("/api/settings")
+def get_settings():
+    cfg = load_config()
+    return {**cfg, "look": {**draw.settings(), "style": draw.style(), "when_out": "footage" if draw.fallback() else "wait"},
+            "drawing": _drawing_state(),
+            "categories_available": editor.CATEGORIES, "editable": not ON_VERCEL}
+
+
+def _number(value, name: str, low: float, high: float, whole: bool = True):
     try:
-        found = instagram.connect(str(body.get("token") or ""), body.get("app_id"), body.get("app_secret"))
-    except Exception as e:
-        raise HTTPException(422, f"Couldn't connect: {e}")
-    try:  # the cloud's runs read their own copy of the token (GitHub's secrets): the new one goes there too
-        cloud = cloud_secrets.copy(cloud_secrets.INSTAGRAM)
-    except Exception as e:
-        cloud = {"error": str(e)[:300]}
-    publisher.reconnected()
-    return {**instagram_status(), "page": found.get("page"), "long_lived": found.get("long_lived"), "cloud": cloud}
+        n = int(value) if whole else float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number.")
+    if not low <= n <= high:
+        raise ValueError(f"{name}: {low:g} to {high:g}.")
+    return n
 
 
-@router.delete("/api/instagram")
-def instagram_disconnect():
-    _local_only("Instagram")
-    was_on = publisher.reels_switch()
-    instagram.disconnect()
-    if was_on:  # (the cloud has its own copy of the token: the switch is what stops it there)
-        publisher.switch_reels(False, until_connected=True)
-    return instagram_status()
+def _validated(s: dict) -> dict:
+    section = lambda name: s.get(name) or {}
+    channel, cases = section("channel"), section("cases")
+    name = str(channel.get("name", "")).strip()
+    if not 1 <= len(name) <= 60:
+        raise ValueError("Channel name: 1 to 60 characters.")
+    contact = str(channel.get("contact_email") or "").strip()
+    if contact and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", contact):
+        raise ValueError("Contact email doesn't look like an email address.")
+    schedule = slots.validate(section("schedule"))
+    weights = {c: round(_number((cases.get("categories") or {}).get(c, 0), f"How often: {c}", 0, 5, whole=False), 1)
+               for c in editor.CATEGORIES}
+    if not any(weights.values()):
+        raise ValueError("Case types: switch at least one on.")
+    approval = cases.get("approval") or {}
+    target = _number(cases.get("target_seconds"), "Target length", 40, 75)
+    longest = _number(cases.get("max_seconds"), "Longest case", target, 90)
+    hashtags = []
+    for tag in section("metadata").get("base_hashtags", []):
+        tag = "#" + re.sub(r"[^0-9a-z_]", "", str(tag).lower())
+        if len(tag) > 1 and tag not in hashtags:
+            hashtags.append(tag)
+    look = section("look")
+    style = str(look.get("style") or "footage").strip().lower()
+    if style not in ("drawn", "footage"):
+        raise ValueError("The look: drawn or footage.")
+    art = " ".join(str(look.get("art") or "").split())
+    if style == "drawn" and not 40 <= len(art) <= 600:
+        raise ValueError("The art: describe his style in 40 to 600 characters (every drawing starts with it).")
+    when_out = str(look.get("when_out") or "footage").strip().lower()
+    if when_out not in ("footage", "wait"):
+        raise ValueError("When Cloudflare can't draw: footage or wait.")
+    region = str(section("trends").get("region", "US")).strip().upper()
+    if region != "ALL" and not re.fullmatch(r"[A-Z]{2}", region):
+        raise ValueError("Trends: ALL (every country) or a two-letter country code like US or GB.")
+    audience, voice = str(channel.get("audience", "")).strip(), " ".join(str(channel.get("voice", "")).split())
+    if len(audience) > 300 or len(voice) > 1200:  # (both go into the agents' instructions: unbounded before, 8th audit)
+        raise ValueError("Audience: 300 characters at most; the channel's voice: 1,200 at most.")
+    return {"name": name, "show_name": bool(channel.get("show_name")), "contact": contact,
+            "audience": audience, "voice": voice,
+            "schedule": schedule, "weights": weights,
+            "approval": {"trending": bool(approval.get("trending")), "politics": bool(approval.get("politics"))},
+            "expires": _number(cases.get("approval_expires_days"), "Approval wait", 1, 14),
+            "target": target, "longest": longest,
+            "follow_ups": bool(cases.get("follow_ups")), "comment_requests": bool(cases.get("comment_requests")),
+            "share_alike": bool(section("research").get("share_alike_images")),
+            "style": style, "art": art or None, "when_out": when_out,
+            "region": region, "hashtags": hashtags[:4],
+            "volume": round(_number(section("music").get("volume"), "Music volume", 0, 1.5, whole=False), 2)}
+
+
+@router.put("/api/settings")
+async def save_settings(request: Request):
+    _local_only("Settings")
+    try:
+        v = _validated(await _json(request))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except (TypeError, AttributeError, KeyError):  # (settings not in the page's shape)
+        raise HTTPException(422, "The settings aren't in the right shape: reload the page and try again.")
+
+    # ruamel keeps the comments in channel.yaml; every user string is quoted so values like
+    # 23:00 or NO can't be misread as numbers or booleans when the file is loaded again.
+    from ruamel.yaml.comments import CommentedSeq
+    from ruamel.yaml.scalarstring import DoubleQuotedScalarString as Q, FoldedScalarString
+
+    def flow(items):
+        seq = CommentedSeq([Q(i) for i in items])
+        seq.fa.set_flow_style()
+        return seq
+
+    def change(data):
+        ch, cases = data["channel"], data["cases"]
+        ch["name"], ch["audience"], ch["contact_email"] = Q(v["name"]), Q(v["audience"]), Q(v["contact"])
+        ch["show_name"], ch["voice"] = v["show_name"], FoldedScalarString(v["voice"])
+        for key in ("timezone", "first_post", "make_at"):
+            data["schedule"][key] = Q(v["schedule"][key])
+        for key in ("every_hours", "posts_per_day"):
+            data["schedule"][key] = v["schedule"][key]
+        for key, weight in v["weights"].items():
+            cases["categories"][key] = int(weight) if weight == int(weight) else weight
+        cases["approval"]["trending"], cases["approval"]["politics"] = v["approval"]["trending"], v["approval"]["politics"]
+        cases["approval_expires_days"] = v["expires"]
+        cases.pop("queue", None)  # (retired: the morning run makes each day's cases)
+        cases["target_seconds"], cases["max_seconds"] = v["target"], v["longest"]
+        cases["follow_ups"], cases["comment_requests"] = v["follow_ups"], v["comment_requests"]
+        data["research"]["share_alike_images"] = v["share_alike"]
+        if "look" not in data:
+            data["look"] = {}
+        data["look"]["style"] = Q(v["style"])
+        data["look"]["when_out"] = Q(v["when_out"])
+        if v["art"]:
+            data["look"]["art"] = FoldedScalarString(v["art"])
+        data["trends"]["region"] = Q(v["region"])
+        data["metadata"]["base_hashtags"] = flow(v["hashtags"])
+        data["music"]["volume"] = v["volume"]
+    update_config(change)
+    return get_settings()

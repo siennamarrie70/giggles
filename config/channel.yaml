@@ -1,33 +1,91 @@
-# Channel settings. The cloud reads this file from GitHub, so a change here counts there after the next push; the two
-# switches (posting, Reels) are in the database instead, so the dashboard changes them everywhere at once.
+# Channel settings read by the agents. Edit here or in the dashboard's Settings page.
 
 channel:
-  name: "The What If Universe"  # the YouTube channel's name, for the dashboard and the public /about and /privacy pages
+  name: "Paws & Giggles"     # kept for now; the videos show no channel name until show_name is true
+  show_name: false           # true: the end card says "Follow <name> for a new case every day"
+  audience: "curious adults worldwide who like quick, well-researched stories about business, the economy, history and myths"
+  voice: >-
+    One host tells each case: the Professor, a wise, calm storyteller with a deep voice who sounds like he has read everything. Every
+    case is a mystery: a surprising fact, the question it raises, the people and decisions behind it, and the answer at the end. Facts
+    first. Neutral on politics (both sides, attributed), respectful to every faith and culture, never mocking real people. No advice
+    on money, health or law. Clean enough for any advertiser. Never aimed at children.
   contact_email: ""          # shown on the public /about and /privacy pages; optional
 
 schedule:
-  # One Short a day goes public at post_at on this time zone's clock, on YouTube and as an Instagram Reel.
-  # `python tools/slots.py` lists the next ones. The cloud's alarm has the same time in UTC (POST_AT_UTC in
-  # .github/workflows/post.yml): change both together (the test suite checks that they match).
+  # The autopilot posts posts_per_day Shorts: the first at first_post, then one every every_hours, on this
+  # time zone's clock (09:00, 13:00 and 17:00 here: your choice, 2026-12-30; 10 a day from 08:00 before). The
+  # morning run starts at make_at and makes the whole day's Shorts one after another; YouTube publishes each on
+  # the minute. `python tools/slots.py` lists them.
   timezone: "Asia/Kolkata"
-  post_at: "18:00"
+  first_post: "09:00"
+  every_hours: 4
+  posts_per_day: 3
+  make_at: "07:00"           # the morning run (at least 30 minutes before the first post)
 
-voice:                       # the narrator's voice: Gemini's text-to-speech (free tier)
-  name: "Puck"               # one of Gemini's lively male voices (chosen 2026-12-18)
+cases:
+  # Agent 1 picks each case's type from these: the number is how often (0 = never). Agent 3 aims for
+  # target_seconds and never goes over max_seconds. The morning run makes each day's cases.
+  categories:
+    dark_history: 2          # forgotten empires, betrayals, lost civilizations, rulers who lost everything
+    mysteries: 2             # disappearances, unsolved mysteries, puzzling discoveries
+    business: 1              # how companies rose and fell, founders' decisions, scandals
+    technology: 1            # AI, inventions, technology rivalries
+    trending: 2              # this week's news, explained
+    psychology: 2            # why people decide and believe what they do
+    mythology: 2             # epics, legends, ancient civilizations
+    people: 2                # famous people's rise, fall and comeback
+    science: 1               # space, discoveries, strange phenomena
+    crime: 2                 # historical frauds, heists, investigations (settled cases only)
+    history: 2               # turning points
+    economy: 1               # what-ifs and explainers with real data
+  approval:                  # false: the Publisher approves every case itself (your choice, 2026-10-26)
+    trending: false          # true: cases about this week's events wait for your OK in the Studio
+    politics: false          # true: so do cases that touch politics, whatever their type
+  approval_expires_days: 2   # news goes stale: a case still waiting this long is discarded
+  target_seconds: 75
+  max_seconds: 90
+  follow_ups: true           # a case that did well can get a part 2
+  comment_requests: true     # viewers' comments can suggest the next case
+
+research:
+  share_alike_images: false  # also use CC BY-SA photos (they arguably make the whole video share-alike)
+
+look:                        # how the Shorts look (your choice, 2026-10-27); a change applies to the cases written after it
+  style: "drawn"             # drawn: every line over a scene drawn in the Professor's art by Cloudflare (free; tools/draw.py),
+                             # real photos framed inside; footage: stock video, archive film and real photos (the look before)
+  art: >-
+    anime-style 2D illustration in the look of a hand-painted animated film: clean dark ink outlines, soft painted cel shading, warm
+    amber lamplight against deep navy shadows, a muted palette of rust, brown, cream and dark blue, a richly painted detailed background,
+    cinematic composition
+  model: "@cf/black-forest-labs/flux-1-schnell"   # Cloudflare's model (FLUX.2 klein follows the words better but
+  steps: 4                                         # costs ~3x: too much at 10 Shorts a day, it would fit at 3)
+  when_out: "footage"        # when Cloudflare can't draw (its free drawing used up for the day, or it's out): footage =
+                             # make the Shorts with real footage meanwhile, so the day's Shorts still go up (your choice,
+                             # 2026-10-27); wait = they wait for Cloudflare (until 05:30 in India when it's used up)
+
+host:                        # the Professor, who hosts every case (drawn from your character sheet: assets/host/)
+  name: "The Professor"      # for the dashboard only: he never says it and it's never shown
+  size: "M"                  # S, M or L: how big he floats in the lower-left corner
+  enabled: true
+
+voice:                       # his voice: Gemini's text-to-speech (free tier), chosen on the dashboard's Host page
+  name: "Alnilam"            # one of Gemini's voices (deep ones: Charon, Alnilam, Orus, Sadaltager, Algenib)
   model: "gemini-3.8-flash-tts"
   style: >-
-    A high-energy young American YouTube host: upbeat and excited, a big smile in his voice, clear and punchy, never shouting; he can't
-    wait to tell you something he just found out.
-  deeper: 0                  # his natural pitch (0, 1 or 2 semitones lower)
+    A wise, highly intelligent American professor in his sixties: a deep, low, resonant voice, calm and measured, never rushed; a master
+    storyteller who draws you in.
+  deeper: 0                  # his voice as Gemini reads it (Alnilam is ~120 Hz). 1 or 2 semitones lower is done by
+                             # software, which made a voice sound robotic (heard 2026-12-22): 0 since 2026-12-30
 
-music:
-  volume: 1.3                # the music under the voice (0 = none); it dips while he speaks
+trends:
+  region: "ALL"              # ALL = every country, the most widespread trends first; or one code like US
+  calendar_days_ahead: 3     # holidays and world days this many days ahead count as "now"
+  youtube_category: "27"     # the popular-videos chart the Editor reads (27 = Education)
 
 metadata:
   category_id: '27'          # Education
+  base_hashtags: ["#shorts", "#casestudy"]
   language: en
 
-instagram:
-  enabled: true              # Reels, until the dashboard's switch is used for the first time
-  send: "link"               # link: Instagram fetches the video from a temporary link (Cloudflare's quick tunnel,
-                             # tools/post/tunnel.py), and it's sent if that fails; upload: always sent
+music:
+  volume: 1.3                # the music under the voices (0 = none); it dips while someone speaks
